@@ -7,14 +7,10 @@ const app = express();
 
 const PORT = 5000;
 app.use(cors());
-// app.options('*', cors());
-
-app.use("/files", express.static("temp-file"));
 
 app.use(bodyParser.json());
 app.use(express.json());
 app.use("/auth", authRoutes);
-
 
 //端口监听路由
 app.listen(PORT, "0.0.0.0", () => {
