@@ -1,0 +1,48 @@
+{
+  "name": "test-network-org1",
+  "version": "1.0.0",
+  "client": {
+    "organization": "Org1",
+    "connection": {
+      "timeout": {
+        "peer": {
+          "endorser": "100000"
+        }
+      }
+    }
+  },
+  "organizations": {
+    "Org1": {
+      "mspid": "Org1MSP",
+      "peers": [
+        "peer0.org1.example.com"
+      ],
+      "certificateAuthorities": [
+        "ca.org1.example.com"
+      ]
+    }
+  },
+  "peers": {
+    "peer0.org1.example.com": {
+      "url": "grpcs://129.28.87.242:7051",
+      "tlsCACerts": {
+        "path": "../pem/tls-localhost-7054-ca-org1.pem"
+      },
+      "grpcOptions": {
+        "ssl-target-name-override": "peer0.org1.example.com"
+      }
+    }
+  },
+  "certificateAuthorities": {
+    "ca.org1.example.com": {
+      "url": "https://129.28.87.242:7054",
+      "caName": "ca-org1",
+      "tlsCACerts": {
+        "path": "../pem/tls-localhost-7054-ca-org1.pem"
+      },
+      "httpOptions": {
+        "verify": false
+      }
+    }
+  }
+}
