@@ -1,0 +1,48 @@
+{
+  "name": "test-network-org2",
+  "version": "1.0.0",
+  "client": {
+    "organization": "Org2",
+    "connection": {
+      "timeout": {
+        "peer": {
+          "endorser": "10000"
+        }
+      }
+    }
+  },
+  "organizations": {
+    "Org2": {
+      "mspid": "Org2MSP",
+      "peers": [
+        "peer0.org2.example.com"
+      ],
+      "certificateAuthorities": [
+        "ca.org2.example.com"
+      ]
+    }
+  },
+  "peers": {
+    "peer0.org2.example.com": {
+      "url": "grpcs://129.28.87.242:8051",
+      "tlsCACerts": {
+        "path": "./fabric/pem/tls-localhost-8054-ca-org2.pem"
+      },
+      "grpcOptions": {
+        "ssl-target-name-override": "peer0.org2.example.com"
+      }
+    }
+  },
+  "certificateAuthorities": {
+    "ca.org2.example.com": {
+      "url": "https://129.28.87.242:8054",
+      "caName": "ca-org2",
+      "tlsCACerts": {
+        "path": "./fabric/tls-localhost-8054-ca-org2.pem"
+      },
+      "httpOptions": {
+        "verify": false
+      }
+    }
+  }
+}
