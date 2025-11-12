@@ -26,7 +26,7 @@
     "peer0.org2.example.com": {
       "url": "grpcs://129.28.87.242:8051",
       "tlsCACerts": {
-        "path": "./pem/tls-localhost-8054-ca-org2.pem"
+        "path": "./fabric/pem/tls-localhost-8054-ca-org2.pem"
       },
       "grpcOptions": {
         "ssl-target-name-override": "peer0.org2.example.com"
@@ -38,7 +38,7 @@
       "url": "https://129.28.87.242:8054",
       "caName": "ca-org2",
       "tlsCACerts": {
-        "path": "./pem/tls-localhost-8054-ca-org2.pem"
+        "path": "./fabric/tls-localhost-8054-ca-org2.pem"
       },
       "httpOptions": {
         "verify": false
