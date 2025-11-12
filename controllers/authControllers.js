@@ -87,7 +87,8 @@ const register = async (req, res) => {
     const salt = await bcrypt.genSalt(10);
     const passwordHash = await bcrypt.hash(password, salt);
 
-    const ccpPath = path.join(__dirname, `../connection-${institution}.json`);
+    const ccpPath = path.join(__dirname, `../fabric/connection-profile/connection-${institution}.json`);
+    console.log("ccp:"+ccpPath);
     const ccp = JSON.parse(fs.readFileSync(ccpPath, "utf8"));
     const wallet = await Wallets.newFileSystemWallet(
       path.join(__dirname, "../wallet")
