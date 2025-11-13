@@ -68,7 +68,8 @@ const jwtUtil = {
     }
   },
 
-  /**  * 从请求头中解析用户信息,请求头获取token+解析+校验
+  /**
+   * 从请求头中解析用户信息,请求头获取token+解析+校验
    * @param {object} req - Express 请求对象
    * @returns {object} - { userId, callerId, institution }
    * @throws 错误直接抛出
@@ -86,6 +87,38 @@ const jwtUtil = {
       callerId: payload.callerId,
       institution: payload.institution,
     };
+  },
+
+  /**
+   * Express 中间件：验证 JWT Token
+   * 用法: router.get('/path', jwtController.verifyTokenMiddleware, handler)
+   */
+  verifyTokenMiddleware(req, res, next) {
+    try {
+      const authHeader = req.headers["authorization"];
+      if (!authHeader) {
+        return res.status(401).json({ success: false, message: "未提供 Token" });
+      }
+
+      const token = authHeader.split(" ")[1];
+      if (!token) {
+        return res.status(401).json({ success: false, message: "Token 格式错误" });
+      }
+
+      const payload = jwt.verify(token, SECRET_KEY);
+      
+      // 将用户信息附加到请求对象
+      req.user = {
+        userId: payload.userId,
+        callerId: payload.callerId,
+        institution: payload.institution,
+      };
+      
+      next();
+    } catch (err) {
+      console.error("Token 验证失败:", err.message);
+      return res.status(401).json({ success: false, message: "无效或过期的 Token" });
+    }
   },
 };
 

@@ -1,0 +1,121 @@
+1. 动物轨迹（Animal Track）
+{
+  "docType": "animalTrackAsset",
+  "assetID": "TRACK-A002-1735803600000",
+  "animalID": "A002",
+  "owner": "user2",
+  "latitude": 40.7128,
+  "longitude": -74.0060,
+  "timestamp": "2025-11-02T14:00:00Z",
+  "timestampMs": 1735803600000,
+  "txID": "tx67890",
+  "status": "active"
+}
+
+字段                  是否必填    说明
+assetID               自动        TRACK-{animalID}-{timestampMs}
+animalID              必填        动物的唯一业务 ID
+owner                 自动        提交者身份
+latitude/longitude    必填        位置
+status                可选        "默认 ""active"""
+
+湖泊数据（Lake Asset）
+{
+  "docType": "lakeAsset",
+  "assetID": "LAKE-L001-1735708800000",
+  "lakeID": "L001",
+  "name": "Lake Tahoe",
+  "waterQuality": "Clear",
+  "temperature": 18,
+  "depth": 50,
+  "pollutantLevel": "Low",
+  "waterLevel": 10,
+  "location": {
+    "latitude": 39.0968,
+    "longitude": -120.0324
+  },
+  "timestamp": "2025-11-01T08:00:00Z",
+  "timestampMs": 1735708800000,
+  "txID": "tx12345"
+}
+
+assetID             自动      LAKE-{lakeID}-{timestampMs}
+lakeID              必填      湖泊的唯一业务 ID
+name                必填      湖泊名称
+waterQuality        必填      水质描述
+temperature         必填      水温（℃）
+depth               必填      平均深度（m）
+pollutantLevel      必填      污染物等级
+waterLevel          必填      当前水位（m）
+location.latitude   必填      纬度
+location.longitude  必填      经度
+timestamp           自动      ISO8601 时间
+timestampMs         自动      毫秒时间戳
+txID                自动      交易ID
+
+空气质量（Air Quality）
+{
+  "docType": "airQualityAsset",
+  "assetID": "AIR-AQ001-1735712400000",
+  "stationID": "AQ001",
+  "location": {
+    "latitude": 34.0522,
+    "longitude": -118.2437
+  },
+  "pm25": 35,
+  "pm10": 50,
+  "co2": 400,
+  "temperature": 22,
+  "humidity": 65,
+  "status": "normal",
+  "timestamp": "2025-11-01T09:00:00Z",
+  "timestampMs": 1735712400000,
+  "txID": "tx12345",
+  "owner": "user1"
+}
+assetID             自动    AIR-{stationID}-{timestampMs}
+stationID           必填    监测站唯一业务 ID
+location.latitude   必填    纬度
+location.longitude  必填    经度
+pm25                必填    PM2.5 浓度（μg/m³）
+pm10                必填    PM10 浓度（μg/m³）
+co2                 必填    二氧化碳浓度（ppm）
+temperature         必填    环境温度（℃）
+humidity            必填    相对湿度（%）
+status              必填    默认 "normal"
+timestamp           自动    ISO8601 时间
+timestampMs         自动    毫秒时间戳
+txID                自动    交易 ID
+owner               自动    提交者身份
+
+植物状态（Plant Asset）
+{
+  "docType": "plantAsset",
+  "assetID": "PLANT-P001-1735716000000",
+  "plantID": "P001",
+  "species": "Oak",
+  "growthStatus": "Healthy",
+  "growthStage": "Mature",
+  "latitude": 35.6895,
+  "longitude": 139.6917,
+  "environmentConditions": {
+    "temperature": 25,
+    "humidity": 60
+  },
+  "timestamp": "2025-11-01T10:00:00Z",
+  "timestampMs": 1735716000000,
+  "txID": "tx12345"
+}
+
+assetID                           自动      PLANT-{plantID}-{timestampMs}
+plantID                           必填      植物唯一业务 ID
+species                           必填      植物种类
+growthStatus                      必填      生长状态（如 Healthy）
+growthStage                       必填      生长阶段（如 Mature）
+latitude                          必填      种植位置纬度
+longitude                         必填      种植位置经度
+environmentConditions.temperature 必填      环境温度（℃）
+environmentConditions.humidity    必填      环境湿度（%）
+timestamp                         自动      ISO8601 时间
+timestampMs                       自动      毫秒时间戳
+txID                              自动      交易 ID

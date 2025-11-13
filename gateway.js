@@ -22,8 +22,8 @@ async function connectToNetwork(userId = "appUser", org = "org1") {
       discovery: { enabled: true, asLocalhost: false },
     });
 
-    const network = await gateway.getNetwork("mychannel");
-    const contract = network.getContract("rsdata");
+    const network = await gateway.getNetwork("ecochannel");
+    const contract = network.getContract("ecodata");
 
     return { contract, gateway };
   } catch (error) {
