@@ -3,68 +3,47 @@
 const { Contract } = require("fabric-contract-api");
 
 class EcoDataContract extends Contract {
-  // ============== 辅助函数：获取所有结果 ==============
-  async getAllResults(iterator) {
-    const results = [];
-    for await (const { key, value } of iterator) {
-      const str = value.toString("utf8");
-      let record;
-      try {
-        record = JSON.parse(str);
-        record.key = key; // 可选：保留键
-      } catch (e) {
-        record = { value: str };
-      }
-      results.push(record);
-    }
-    return results;
-  }
+  
 
   // ============== 创建动物轨迹 ==============
-  async CreateAnimalTrackAsset(ctx, assetID, latitude, longitude) {
+  async CreateAnimalTrackAsset(ctx, animalID, latitude, longitude) {
     const mspId = ctx.clientIdentity.getMSPID();
-    if (mspId !== "Org1MSP") {
-      throw new Error("只有数据提供方成员才能执行此操作");
-    }
+    if (mspId !== "Org1MSP") throw new Error("权限不足");
 
     const callerId = ctx.clientIdentity.getID();
-    const exists = await ctx.stub.getState(assetID);
-    if (exists && exists.length > 0) {
-      throw new Error(`Asset ${assetID} already exists`);
-    }
-
     const txTimestamp = ctx.stub.getTxTimestamp();
-    const timestamp = new Date(
-      txTimestamp.seconds.toNumber() * 1000
-    ).toISOString();
-    const txID = ctx.stub.getTxID();
+    const timestampMs = txTimestamp.seconds.toNumber() * 1000;
 
-    const animalTrackAsset = {
+    // 生成唯一assetID
+    const assetID = `TRACK-${animalID}-${timestampMs}`;
+
+    const asset = {
       docType: "animalTrackAsset",
       assetID,
+      animalID, // 新增：业务实体ID
       owner: callerId,
-      timestamp,
-      timestampMs: txTimestamp.seconds.toNumber() * 1000,
-      txID,
-      latitude,
-      longitude,
+      latitude: parseFloat(latitude),
+      longitude: parseFloat(longitude),
+      timestamp: new Date(timestampMs).toISOString(),
+      timestampMs,
+      txID: ctx.stub.getTxID(),
       status: "active",
     };
 
-    await ctx.stub.putState(
-      assetID,
-      Buffer.from(JSON.stringify(animalTrackAsset))
-    );
+    await ctx.stub.putState(assetID, Buffer.from(JSON.stringify(asset)));
 
-    // 复合键：owner~assetID~timestampMs (用于按时间查询)
-    const trackKey = ctx.stub.createCompositeKey("track~owner~assetID~ts", [
-      callerId,
-      assetID,
-      txTimestamp.seconds.toNumber() * 1000 + "",
+    // 复合键：按动物+时间查询
+    const indexKey = ctx.stub.createCompositeKey("track~animal~ts", [
+      animalID,
+      timestampMs + "",
     ]);
-    await ctx.stub.putState(trackKey, Buffer.from("")); // 最小值
+    await ctx.stub.putState(indexKey, Buffer.from("\0"));
 
-    return JSON.stringify(animalTrackAsset);
+    // 最新位置索引
+    const latestKey = `latest~animal~${animalID}`;
+    await ctx.stub.putState(latestKey, Buffer.from(assetID));
+
+    return JSON.stringify(asset);
   }
 
   // ============== 创建植物对象 ==============
@@ -79,46 +58,39 @@ class EcoDataContract extends Contract {
     environmentConditions
   ) {
     const mspId = ctx.clientIdentity.getMSPID();
-    if (mspId !== "Org1MSP") {
-      throw new Error("只有数据提供方成员才能执行此操作");
-    }
-
-    const callerId = ctx.clientIdentity.getID();
-    const exists = await ctx.stub.getState(plantID);
-    if (exists && exists.length > 0) {
-      throw new Error(`Plant ${plantID} already exists`);
-    }
+    if (mspId !== "Org1MSP") throw new Error("权限不足");
 
     const txTimestamp = ctx.stub.getTxTimestamp();
-    const timestamp = new Date(
-      txTimestamp.seconds.toNumber() * 1000
-    ).toISOString();
-    const txID = ctx.stub.getTxID();
+    const timestampMs = txTimestamp.seconds.toNumber() * 1000;
+    const assetID = `PLANT-${plantID}-${timestampMs}`;
 
-    const plantAsset = {
+    const asset = {
       docType: "plantAsset",
+      assetID,
       plantID,
       species,
       growthStatus,
       latitude,
       longitude,
-      timestamp,
-      timestampMs: txTimestamp.seconds.toNumber() * 1000,
-      txID,
       growthStage,
-      environmentConditions,
+      environmentConditions: JSON.parse(environmentConditions),
+      timestamp: new Date(timestampMs).toISOString(),
+      timestampMs,
+      txID: ctx.stub.getTxID(),
     };
 
-    await ctx.stub.putState(plantID, Buffer.from(JSON.stringify(plantAsset)));
+    await ctx.stub.putState(assetID, Buffer.from(JSON.stringify(asset)));
 
-    // 复合键：plant~id~ts
-    const plantKey = ctx.stub.createCompositeKey("plant~id~ts", [
+    const indexKey = ctx.stub.createCompositeKey("plant~id~ts", [
       plantID,
-      txTimestamp.seconds.toNumber() * 1000 + "",
+      timestampMs + "",
     ]);
-    await ctx.stub.putState(plantKey, Buffer.from(""));
+    await ctx.stub.putState(indexKey, Buffer.from("\0"));
 
-    return JSON.stringify(plantAsset);
+    const latestKey = `latest~plant~${plantID}`;
+    await ctx.stub.putState(latestKey, Buffer.from(assetID));
+
+    return JSON.stringify(asset);
   }
 
   // ============== 创建湖泊数据 ==============
@@ -135,24 +107,15 @@ class EcoDataContract extends Contract {
     longitude
   ) {
     const mspId = ctx.clientIdentity.getMSPID();
-    if (mspId !== "Org1MSP") {
-      throw new Error("只有数据提供方成员才能执行此操作");
-    }
-
-    const callerId = ctx.clientIdentity.getID();
-    const exists = await ctx.stub.getState(lakeID);
-    if (exists && exists.length > 0) {
-      throw new Error(`Lake ${lakeID} already exists`);
-    }
+    if (mspId !== "Org1MSP") throw new Error("权限不足");
 
     const txTimestamp = ctx.stub.getTxTimestamp();
-    const timestamp = new Date(
-      txTimestamp.seconds.toNumber() * 1000
-    ).toISOString();
-    const txID = ctx.stub.getTxID();
+    const timestampMs = txTimestamp.seconds.toNumber() * 1000;
+    const assetID = `LAKE-${lakeID}-${timestampMs}`;
 
-    const lakeAsset = {
+    const asset = {
       docType: "lakeAsset",
+      assetID,
       lakeID,
       name,
       waterQuality,
@@ -161,26 +124,29 @@ class EcoDataContract extends Contract {
       pollutantLevel,
       waterLevel,
       location: { latitude, longitude },
-      timestamp,
-      timestampMs: txTimestamp.seconds.toNumber() * 1000,
-      txID,
+      timestamp: new Date(timestampMs).toISOString(),
+      timestampMs,
+      txID: ctx.stub.getTxID(),
     };
 
-    await ctx.stub.putState(lakeID, Buffer.from(JSON.stringify(lakeAsset)));
+    await ctx.stub.putState(assetID, Buffer.from(JSON.stringify(asset)));
 
-    const lakeKey = ctx.stub.createCompositeKey("lake~id~ts", [
+    const indexKey = ctx.stub.createCompositeKey("lake~id~ts", [
       lakeID,
-      txTimestamp.seconds.toNumber() * 1000 + "",
+      timestampMs + "",
     ]);
-    await ctx.stub.putState(lakeKey, Buffer.from(""));
+    await ctx.stub.putState(indexKey, Buffer.from("\0"));
 
-    return JSON.stringify(lakeAsset);
+    const latestKey = `latest~lake~${lakeID}`;
+    await ctx.stub.putState(latestKey, Buffer.from(assetID));
+
+    return JSON.stringify(asset);
   }
 
   // ============== 创建空气质量 ==============
   async CreateAirQualityAsset(
     ctx,
-    assetID,
+    stationID,
     latitude,
     longitude,
     pm25,
@@ -190,50 +156,40 @@ class EcoDataContract extends Contract {
     humidity
   ) {
     const mspId = ctx.clientIdentity.getMSPID();
-    if (mspId !== "Org1MSP") {
-      throw new Error("只有数据提供方成员才能执行此操作");
-    }
-
-    const callerId = ctx.clientIdentity.getID();
-    const exists = await ctx.stub.getState(assetID);
-    if (exists && exists.length > 0) {
-      throw new Error(`Air quality asset ${assetID} already exists`);
-    }
+    if (mspId !== "Org1MSP") throw new Error("权限不足");
 
     const txTimestamp = ctx.stub.getTxTimestamp();
-    const timestamp = new Date(
-      txTimestamp.seconds.toNumber() * 1000
-    ).toISOString();
-    const txID = ctx.stub.getTxID();
+    const timestampMs = txTimestamp.seconds.toNumber() * 1000;
+    const assetID = `AIR-${stationID}-${timestampMs}`;
 
-    const airQualityAsset = {
+    const asset = {
       docType: "airQualityAsset",
       assetID,
+      stationID,
       location: { latitude, longitude },
-      timestamp,
-      timestampMs: txTimestamp.seconds.toNumber() * 1000,
       pm25,
       pm10,
       co2,
       temperature,
       humidity,
+      timestamp: new Date(timestampMs).toISOString(),
+      timestampMs,
+      txID: ctx.stub.getTxID(),
       status: "normal",
-      txID,
-      owner: callerId,
     };
 
-    await ctx.stub.putState(
-      assetID,
-      Buffer.from(JSON.stringify(airQualityAsset))
-    );
+    await ctx.stub.putState(assetID, Buffer.from(JSON.stringify(asset)));
 
-    const airKey = ctx.stub.createCompositeKey("air~id~ts", [
-      assetID,
-      txTimestamp.seconds.toNumber() * 1000 + "",
+    const indexKey = ctx.stub.createCompositeKey("air~id~ts", [
+      stationID,
+      timestampMs + "",
     ]);
-    await ctx.stub.putState(airKey, Buffer.from(""));
+    await ctx.stub.putState(indexKey, Buffer.from("\0"));
 
-    return JSON.stringify(airQualityAsset);
+    const latestKey = `latest~air~${stationID}`;
+    await ctx.stub.putState(latestKey, Buffer.from(assetID));
+
+    return JSON.stringify(asset);
   }
 
   // ============== 查询：动物轨迹（时间范围）==============
@@ -241,38 +197,32 @@ class EcoDataContract extends Contract {
     const startMs = new Date(startDate).getTime();
     const endMs = new Date(endDate).getTime();
 
-    // 获取调用者（可选：限制权限）
-    const callerId = ctx.clientIdentity.getID();
-
-    const startKey = ctx.stub.createCompositeKey("track~owner~assetID~ts", [
-      callerId,
-      animalID,
-      startMs + "",
-    ]);
-    const endKey = ctx.stub.createCompositeKey("track~owner~assetID~ts", [
-      callerId,
-      animalID,
-      endMs + "~", // 范围结束
-    ]);
-
     const iterator = await ctx.stub.getStateByPartialCompositeKey(
-      "track~owner~assetID~ts",
-      [callerId, animalID]
+      "track~animal~ts",
+      [animalID]
     );
-
     const results = [];
-    for await (const { key, value } of iterator) {
-      const parts = ctx.stub.splitCompositeKey(key);
-      const ts = parseInt(parts.attributes[2]);
-      if (ts >= startMs && ts <= endMs) {
-        const asset = await ctx.stub.getState(animalID);
-        if (asset && asset.length > 0) {
-          results.push(JSON.parse(asset.toString()));
+
+    try {
+      let result = await iterator.next();
+      while (!result.done) {
+        const { key } = result.value;
+        const parts = ctx.stub.splitCompositeKey(key);
+        const ts = parseInt(parts.attributes[1]);
+
+        if (ts >= startMs && ts <= endMs) {
+          const assetID = `TRACK-${animalID}-${ts}`;
+          const data = await ctx.stub.getState(assetID);
+          if (data && data.length > 0) {
+            results.push(JSON.parse(data.toString()));
+          }
         }
+        result = await iterator.next();
       }
+    } finally {
+      await iterator.close();
     }
 
-    // 按时间排序
     results.sort((a, b) => a.timestampMs - b.timestampMs);
     return JSON.stringify(results);
   }
@@ -282,111 +232,78 @@ class EcoDataContract extends Contract {
     const startMs = new Date(startDate).getTime();
     const endMs = new Date(endDate).getTime();
 
-    const startKey = ctx.stub.createCompositeKey("plant~id~ts", [
-      plantID,
-      startMs + "",
-    ]);
-    const endKey = ctx.stub.createCompositeKey("plant~id~ts", [
-      plantID,
-      endMs + "~",
-    ]);
-
     const iterator = await ctx.stub.getStateByPartialCompositeKey(
       "plant~id~ts",
       [plantID]
     );
-
     const results = [];
-    for await (const { key } of iterator) {
-      const parts = ctx.stub.splitCompositeKey(key);
-      const ts = parseInt(parts.attributes[1]);
-      if (ts >= startMs && ts <= endMs) {
-        const data = await ctx.stub.getState(plantID);
-        if (data && data.length > 0) {
-          const record = JSON.parse(data.toString());
-          if (record.timestampMs === ts) {
-            results.push(record);
+
+    try {
+      let result = await iterator.next();
+      while (!result.done) {
+        const { key } = result.value;
+        const parts = ctx.stub.splitCompositeKey(key);
+        const ts = parseInt(parts.attributes[1]);
+
+        if (ts >= startMs && ts <= endMs) {
+          const assetID = `PLANT-${plantID}-${ts}`;
+          const data = await ctx.stub.getState(assetID);
+          if (data && data.length > 0) {
+            results.push(JSON.parse(data.toString()));
           }
         }
+        result = await iterator.next();
       }
+    } finally {
+      await iterator.close();
     }
 
     results.sort((a, b) => a.timestampMs - b.timestampMs);
     return JSON.stringify(results);
   }
-
   // ============== 获取最新植物状态 ==============
   async GetLatestPlantStatus(ctx, plantID) {
-    const iterator = await ctx.stub.getStateByPartialCompositeKey(
-      "plant~id~ts",
-      [plantID]
-    );
-    let latest = null;
-    let maxTs = 0;
-
-    for await (const { key } of iterator) {
-      const parts = ctx.stub.splitCompositeKey(key);
-      const ts = parseInt(parts.attributes[1]);
-      if (ts > maxTs) {
-        maxTs = ts;
-        const data = await ctx.stub.getState(plantID);
-        if (data && data.length > 0) {
-          latest = JSON.parse(data.toString());
-        }
-      }
+    const latestKey = `latest~plant~${plantID}`;
+    const assetIDBytes = await ctx.stub.getState(latestKey);
+    if (!assetIDBytes || assetIDBytes.length === 0) {
+      throw new Error(`Plant ${plantID} not found`);
     }
-
-    if (!latest) throw new Error(`Plant ${plantID} not found`);
-    return JSON.stringify(latest);
+    const assetID = assetIDBytes.toString();
+    const data = await ctx.stub.getState(assetID);
+    return data.toString();
   }
-
-  // ============== 其他最新状态函数类似实现（空气、湖泊）==============
-
-  async GetLatestAirQuality(ctx, assetID) {
-    const iterator = await ctx.stub.getStateByPartialCompositeKey("air~id~ts", [
-      assetID,
-    ]);
-    let latest = null;
-    let maxTs = 0;
-
-    for await (const { key } of iterator) {
-      const parts = ctx.stub.splitCompositeKey(key);
-      const ts = parseInt(parts.attributes[1]);
-      if (ts > maxTs) {
-        maxTs = ts;
-        const data = await ctx.stub.getState(assetID);
-        if (data && data.length > 0) {
-          latest = JSON.parse(data.toString());
-        }
-      }
+  // ============== 获取动物的最新状态================
+  async GetLatestAnimalTrack(ctx, animalID) {
+    const latestKey = `latest~animal~${animalID}`;
+    const assetIDBytes = await ctx.stub.getState(latestKey);
+    if (!assetIDBytes || assetIDBytes.length === 0) {
+      throw new Error(`Animal ${animalID} has no track`);
     }
-
-    if (!latest) throw new Error(`Air quality ${assetID} not found`);
-    return JSON.stringify(latest);
+    const assetID = assetIDBytes.toString();
+    const data = await ctx.stub.getState(assetID);
+    return data.toString();
   }
-
+  // ============== 获取最新空气状态 ==============
+  async GetLatestAirQuality(ctx, stationID) {
+    const latestKey = `latest~air~${stationID}`;
+    const assetIDBytes = await ctx.stub.getState(latestKey);
+    if (!assetIDBytes || assetIDBytes.length === 0) {
+      throw new Error(`Air quality station ${stationID} not found`);
+    }
+    const assetID = assetIDBytes.toString();
+    const data = await ctx.stub.getState(assetID);
+    return data.toString();
+  }
+  // ============== 获取最新湖泊状态 ==============
   async GetLatestLakeData(ctx, lakeID) {
-    const iterator = await ctx.stub.getStateByPartialCompositeKey(
-      "lake~id~ts",
-      [lakeID]
-    );
-    let latest = null;
-    let maxTs = 0;
-
-    for await (const { key } of iterator) {
-      const parts = ctx.stub.splitCompositeKey(key);
-      const ts = parseInt(parts.attributes[1]);
-      if (ts > maxTs) {
-        maxTs = ts;
-        const data = await ctx.stub.getState(lakeID);
-        if (data && data.length > 0) {
-          latest = JSON.parse(data.toString());
-        }
-      }
+    const latestKey = `latest~lake~${lakeID}`;
+    const assetIDBytes = await ctx.stub.getState(latestKey);
+    if (!assetIDBytes || assetIDBytes.length === 0) {
+      throw new Error(`Lake ${lakeID} not found`);
     }
-
-    if (!latest) throw new Error(`Lake ${lakeID} not found`);
-    return JSON.stringify(latest);
+    const assetID = assetIDBytes.toString();
+    const data = await ctx.stub.getState(assetID);
+    return data.toString();
   }
 
   /**
@@ -465,8 +382,8 @@ class EcoDataContract extends Contract {
 
     const info = {
       chaincodeName: "Econdatacontract",
-      version: "1.0 (LevelDB Compatible)",
-      description: "生态数据可信存储合约（LevelDB 模式）",
+      version: "1.0.4",
+      description: "生态数据可信存储合约,解决了上一个版本的历史朔源问题",
       database: "LevelDB",
       availableFunctions: [
         "CreateAnimalTrackAsset",
@@ -477,11 +394,15 @@ class EcoDataContract extends Contract {
         "GetLatestAirQuality",
         "GetLatestLakeData",
         "UploadLargeAsset",
+        "GetLatestAnimalTrack",
+        "GetAnimalTrackByDateRange",
+        "GetPlantHistory",
         "GetCallerId",
         "help",
       ],
       currentCaller: { mspId, callerId },
       lastUpdated: "2025-11-12",
+      sequence: "4",
     };
 
     return JSON.stringify(info, null, 2);
