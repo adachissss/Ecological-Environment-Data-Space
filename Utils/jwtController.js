@@ -3,13 +3,12 @@ require("dotenv").config();
 
 const SECRET_KEY = process.env.JWT_SECRET;
 console.log(SECRET_KEY);
-// token 默认过期时间（1天）
 const EXPIRATION_TIME = "1d";
 
 const jwtUtil = {
   /**
    * 生成 Token
-   * @param {Object} payload - 必须包含 userId, callerId, institution
+   * @param {Object} payload
    * @returns token
    */
   generateToken({ userId, callerId, institution }) {
