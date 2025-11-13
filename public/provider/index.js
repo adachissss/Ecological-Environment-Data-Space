@@ -453,21 +453,26 @@ function renderActionButtons(asset, type) {
   let buttons = '';
 
   if (canEdit) {
-    buttons += `<button class="btn-action btn-edit" onclick="editAsset('${asset.asset_id}', '${type}')">编辑</button>`;
+    buttons += `<button class="btn-action btn-edit" onclick="editAsset('${asset.asset_id}')">编辑</button>`;
   } else {
     buttons += `<button class="btn-action btn-view" onclick="viewAsset('${asset.asset_id}')">查看</button>`;
   }
 
   if (canChain) {
-    buttons += `<button class="btn-action btn-chain" onclick="uploadToChain('${asset.asset_id}', '${type}')">上链</button>`;
+    buttons += `<button class="btn-action btn-chain" onclick="uploadToChainById('${asset.asset_id}')">上链</button>`;
   }
 
   return buttons;
 }
 
 // 编辑资产
-function editAsset(assetId, type) {
-  openEditModal(assetId, type);
+function editAsset(assetId) {
+  const asset = allAssetsData.find(a => a.asset_id === assetId);
+  if (!asset) {
+    alert("资产不存在");
+    return;
+  }
+  openEditModal(asset);
 }
 
 // 查看资产详情
@@ -480,14 +485,87 @@ function viewAsset(assetId) {
   openViewModal(asset);
 }
 
-// 上链操作
-async function uploadToChain(assetId, type) {
-  if (!confirm(`确定要将资产 ${assetId} 上传到区块链吗？`)) {
+// 上链操作（从表格按钮直接调用，通过asset_id查找）
+async function uploadToChainById(assetId) {
+  const asset = allAssetsData.find(a => a.asset_id === assetId);
+  if (!asset) {
+    alert('无法获取资产信息');
+    return;
+  }
+  await uploadToChain(asset);
+}
+
+// 上链操作（接收asset对象）
+async function uploadToChain(asset) {
+  if (!asset) {
+    alert('无法获取资产信息');
     return;
   }
 
-  alert("上链功能开发中，敬请期待...");
-  // TODO: 实现真正的上链逻辑
+  // 检查审核状态
+  if (asset.audit_status !== 1) {
+    alert('只有已通过审核的资产才能上链');
+    return;
+  }
+
+  // 检查是否已上链
+  if (asset.tx_id) {
+    alert('该资产已上链，交易ID: ' + asset.tx_id);
+    return;
+  }
+
+  const assetIdDisplay = asset.animal_id || 
+                         asset.lake_id || 
+                         asset.station_id || 
+                         asset.plant_id || 
+                         asset.id;
+
+  if (!confirm(`确定要将资产 ${assetIdDisplay} 上传到区块链吗？`)) {
+    return;
+  }
+
+  try {
+    // 根据资产类型确定API路径
+    let chainPath = '';
+    if (asset.asset_type === 'animal_track') {
+      chainPath = '/chain/animal-track';
+    } else if (asset.asset_type === 'lake') {
+      chainPath = '/chain/lake';
+    } else if (asset.asset_type === 'air_quality') {
+      chainPath = '/chain/air-quality';
+    } else if (asset.asset_type === 'plant') {
+      chainPath = '/chain/plant';
+    } else {
+      alert('未知的资产类型: ' + asset.asset_type);
+      return;
+    }
+
+    const response = await fetch(`${API_BASE_URL}${chainPath}`, {
+      method: 'POST',
+      headers: {
+        'Content-Type': 'application/json',
+        'Authorization': `Bearer ${getToken()}`
+      },
+      body: JSON.stringify({
+        id: asset.id
+      })
+    });
+
+    const result = await response.json();
+
+    if (result.success) {
+      alert(`上链成功！\n资产ID: ${result.data.assetID}\n交易ID: ${result.data.txID}`);
+      
+      // 重新加载数据
+      await loadAssets(currentTab);
+    } else {
+      alert('上链失败: ' + result.message);
+    }
+
+  } catch (error) {
+    console.error('上链失败:', error);
+    alert('上链失败: ' + error.message);
+  }
 }
 
 // ====================
@@ -1242,12 +1320,93 @@ async function confirmUploadChain() {
     return;
   }
 
-  if (!confirm(`确定要将资产 ${currentManageAsset.asset_id} 上传到区块链吗？`)) {
+  // 检查审核状态
+  if (currentManageAsset.audit_status !== 1) {
+    alert('只有已通过审核的资产才能上链');
     return;
   }
 
-  alert('上链功能开发中，敬请期待...');
-  // TODO: 实现真正的上链逻辑
+  // 检查是否已上链
+  if (currentManageAsset.tx_id) {
+    alert('该资产已上链，交易ID: ' + currentManageAsset.tx_id);
+    return;
+  }
+
+  const assetIdDisplay = currentManageAsset.animal_id || 
+                         currentManageAsset.lake_id || 
+                         currentManageAsset.station_id || 
+                         currentManageAsset.plant_id || 
+                         currentManageAsset.id;
+
+  if (!confirm(`确定要将资产 ${assetIdDisplay} 上传到区块链吗？`)) {
+    return;
+  }
+
+  try {
+    // 根据资产类型确定API路径
+    let chainPath = '';
+    if (currentManageAsset.asset_type === 'animal_track') {
+      chainPath = '/chain/animal-track';
+    } else if (currentManageAsset.asset_type === 'lake') {
+      chainPath = '/chain/lake';
+    } else if (currentManageAsset.asset_type === 'air_quality') {
+      chainPath = '/chain/air-quality';
+    } else if (currentManageAsset.asset_type === 'plant') {
+      chainPath = '/chain/plant';
+    } else {
+      alert('未知的资产类型: ' + currentManageAsset.asset_type);
+      return;
+    }
+
+    // 显示加载提示
+    const uploadBtn = document.querySelector('.btn-chain');
+    const originalText = uploadBtn.textContent;
+    uploadBtn.textContent = '上链中...';
+    uploadBtn.disabled = true;
+
+    const response = await fetch(`${API_BASE_URL}${chainPath}`, {
+      method: 'POST',
+      headers: {
+        'Content-Type': 'application/json',
+        'Authorization': `Bearer ${getToken()}`
+      },
+      body: JSON.stringify({
+        id: currentManageAsset.id
+      })
+    });
+
+    const result = await response.json();
+
+    if (result.success) {
+      alert(`上链成功！\n资产ID: ${result.data.assetID}\n交易ID: ${result.data.txID}`);
+      
+      // 更新当前资产的tx_id
+      currentManageAsset.tx_id = result.data.txID;
+      
+      // 重新加载数据
+      await loadAssets(currentTab);
+      
+      // 如果管理弹窗还开着，更新显示
+      if (currentManageAsset) {
+        openEditModal(currentManageAsset);
+      }
+    } else {
+      alert('上链失败: ' + result.message);
+    }
+
+    // 恢复按钮状态
+    uploadBtn.textContent = originalText;
+    uploadBtn.disabled = false;
+
+  } catch (error) {
+    console.error('上链失败:', error);
+    alert('上链失败: ' + error.message);
+    
+    // 恢复按钮状态
+    const uploadBtn = document.querySelector('.btn-chain');
+    uploadBtn.textContent = '上传到区块链';
+    uploadBtn.disabled = false;
+  }
 }
 
 // 渲染审核状态徽章

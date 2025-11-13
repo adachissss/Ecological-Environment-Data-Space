@@ -2,6 +2,7 @@ const express = require("express");
 const bodyParser = require("body-parser");
 const authRoutes = require("./routes/auth");
 const org1Routes = require("./routes/org1");
+const chainRoutes = require("./routes/chain");
 const cors = require("cors");
 require("dotenv").config();
 const app = express();
@@ -11,7 +12,7 @@ app.use(cors());
 
 app.use(bodyParser.json());
 app.use(express.json());
-app.use(express.static("public")); // 静态文件服务
+app.use(express.static("public"));
 
 // 请求日志中间件
 app.use((req, res, next) => {
@@ -22,6 +23,7 @@ app.use((req, res, next) => {
 
 app.use("/auth", authRoutes);
 app.use("/org1", org1Routes);
+app.use("/chain", chainRoutes);
 
 //端口监听路由
 app.listen(PORT, "0.0.0.0", () => {

@@ -139,7 +139,7 @@ const getAnimalTracks = async (req, res) => {
     const { page = 1, limit = 10, animalId, status, auditStatus } = req.query;
     const offset = (page - 1) * limit;
 
-    let query = "SELECT * FROM animal_assets WHERE owner = ?";
+    let query = "SELECT *, 'animal_track' as asset_type FROM animal_assets WHERE owner = ?";
     const params = [user.callerId];
 
     if (animalId) {
@@ -212,7 +212,7 @@ const getLakeAssets = async (req, res) => {
     const { page = 1, limit = 10, lakeId, waterQuality, auditStatus } = req.query;
     const offset = (page - 1) * limit;
 
-    let query = "SELECT * FROM lake_assets WHERE owner = ?";
+    let query = "SELECT *, 'lake' as asset_type FROM lake_assets WHERE owner = ?";
     const params = [user.callerId];
 
     if (lakeId) {
@@ -285,7 +285,7 @@ const getAirQualityAssets = async (req, res) => {
     const { page = 1, limit = 10, stationId, status, auditStatus } = req.query;
     const offset = (page - 1) * limit;
 
-    let query = "SELECT * FROM air_quality_assets WHERE owner = ?";
+    let query = "SELECT *, 'air_quality' as asset_type FROM air_quality_assets WHERE owner = ?";
     const params = [user.callerId];
 
     if (stationId) {
@@ -358,7 +358,7 @@ const getPlantAssets = async (req, res) => {
     const { page = 1, limit = 10, plantId, growthStatus, auditStatus } = req.query;
     const offset = (page - 1) * limit;
 
-    let query = "SELECT * FROM plant_assets WHERE owner = ?";
+    let query = "SELECT *, 'plant' as asset_type FROM plant_assets WHERE owner = ?";
     const params = [user.callerId];
 
     if (plantId) {
@@ -432,22 +432,22 @@ const getAllAssets = async (req, res) => {
 
     // 查询所有类型的资产并合并
     const [animalTracks] = await Pool.query(
-      "SELECT *, 'animal' as type FROM animal_assets WHERE owner = ? ORDER BY created_at DESC LIMIT ?",
+      "SELECT *, 'animal_track' as asset_type FROM animal_assets WHERE owner = ? ORDER BY created_at DESC LIMIT ?",
       [user.callerId, parseInt(limit)]
     );
 
     const [lakes] = await Pool.query(
-      "SELECT *, 'lake' as type FROM lake_assets WHERE owner = ? ORDER BY created_at DESC LIMIT ?",
+      "SELECT *, 'lake' as asset_type FROM lake_assets WHERE owner = ? ORDER BY created_at DESC LIMIT ?",
       [user.callerId, parseInt(limit)]
     );
 
     const [airQuality] = await Pool.query(
-      "SELECT *, 'air' as type FROM air_quality_assets WHERE owner = ? ORDER BY created_at DESC LIMIT ?",
+      "SELECT *, 'air_quality' as asset_type FROM air_quality_assets WHERE owner = ? ORDER BY created_at DESC LIMIT ?",
       [user.callerId, parseInt(limit)]
     );
 
     const [plants] = await Pool.query(
-      "SELECT *, 'plant' as type FROM plant_assets WHERE owner = ? ORDER BY created_at DESC LIMIT ?",
+      "SELECT *, 'plant' as asset_type FROM plant_assets WHERE owner = ? ORDER BY created_at DESC LIMIT ?",
       [user.callerId, parseInt(limit)]
     );
 
