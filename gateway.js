@@ -5,7 +5,10 @@ const path = require("path");
 //根据身份连接网络
 async function connectToNetwork(userId = "appUser", org = "org1") {
   try {
-    const ccpPath = path.resolve(__dirname, `./fabric/connection-profile/connection-${org}.json`);
+    const ccpPath = path.resolve(
+      __dirname,
+      `./fabric/connection-profile/connection-${org}.json`
+    );
     const ccp = JSON.parse(fs.readFileSync(ccpPath, "utf8"));
 
     const walletPath = path.join(__dirname, "wallet");
@@ -15,7 +18,7 @@ async function connectToNetwork(userId = "appUser", org = "org1") {
       throw new Error(`用户 ${userId} 未在Fabric中注册`);
     }
 
-    const gateway = new Gateway();//创建gateway对象
+    const gateway = new Gateway(); //创建gateway对象
     await gateway.connect(ccp, {
       wallet,
       identity: userId,
@@ -62,7 +65,7 @@ async function registerUserOrg1(userId, ccp, wallet) {
         role: "client",
       },
       adminUser
-    ); 
+    );
 
     const enrollment = await ca.enroll({
       enrollmentID: userId,
@@ -116,7 +119,7 @@ async function registerUserOrg2(userId, ccp, wallet) {
         role: "client",
       },
       adminUser
-    ); 
+    );
 
     // 为 org2 用户生成证书
     const enrollment = await ca.enroll({
@@ -172,7 +175,7 @@ async function registerUserOrg3(userId, ccp, wallet) {
         role: "client",
       },
       adminUser
-    ); 
+    );
 
     // 为 org3 用户生成证书
     const enrollment = await ca.enroll({
@@ -199,4 +202,9 @@ async function registerUserOrg3(userId, ccp, wallet) {
   }
 }
 
-module.exports = { connectToNetwork, registerUserOrg1, registerUserOrg2,registerUserOrg3 };
+module.exports = {
+  connectToNetwork,
+  registerUserOrg1,
+  registerUserOrg2,
+  registerUserOrg3,
+};

@@ -3,6 +3,7 @@ const bodyParser = require("body-parser");
 const authRoutes = require("./routes/auth");
 const org1Routes = require("./routes/org1");
 const chainRoutes = require("./routes/chain");
+const org3Routes = require("./routes/org3");
 const cors = require("cors");
 require("dotenv").config();
 const app = express();
