@@ -7,9 +7,9 @@ const jwtController = require("../Utils/jwtController");
 const verifyToken = jwtController.verifyTokenMiddleware;
 
 // 上链接口
-router.post("/animal-track", verifyToken, chainController.uploadAnimalTrackToChain);
-router.post("/lake", verifyToken, chainController.uploadLakeToChain);
-router.post("/air-quality", verifyToken, chainController.uploadAirQualityToChain);
-router.post("/plant", verifyToken, chainController.uploadPlantToChain);
+router.post("/animal-track",chainController.uploadAnimalTrackToChain);
+router.post("/lake", chainController.uploadLakeToChain);
+router.post("/air-quality", chainController.uploadAirQualityToChain);
+router.post("/plant", chainController.uploadPlantToChain);
 
 module.exports = router;
