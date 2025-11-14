@@ -3,17 +3,21 @@
 const { Contract } = require("fabric-contract-api");
 
 class EcoDataContract extends Contract {
-  
-
   // ============== 创建动物轨迹 ==============
-  async CreateAnimalTrackAsset(ctx, animalID, latitude, longitude) {
+  async CreateAnimalTrackAsset(ctx, animalID, eventTime, latitude, longitude) {
     const mspId = ctx.clientIdentity.getMSPID();
     if (mspId !== "Org1MSP") throw new Error("权限不足");
 
     const callerId = ctx.clientIdentity.getID();
-    const txTimestamp = ctx.stub.getTxTimestamp();
-    const timestampMs = txTimestamp.seconds.toNumber() * 1000;
-
+    let timestampMs;
+    try {
+      timestampMs = new Date(eventTime).getTime();
+      if (isNaN(timestampMs)) throw new Error();
+    } catch {
+      throw new Error(
+        "eventTime 必须是有效 ISO 8601 格式，如 2025-11-14T19:32:23Z"
+      );
+    }
     // 生成唯一assetID
     const assetID = `TRACK-${animalID}-${timestampMs}`;
 
@@ -50,6 +54,7 @@ class EcoDataContract extends Contract {
   async CreatePlantAsset(
     ctx,
     plantID,
+    eventTime,
     species,
     growthStatus,
     latitude,
@@ -60,8 +65,16 @@ class EcoDataContract extends Contract {
     const mspId = ctx.clientIdentity.getMSPID();
     if (mspId !== "Org1MSP") throw new Error("权限不足");
 
-    const txTimestamp = ctx.stub.getTxTimestamp();
-    const timestampMs = txTimestamp.seconds.toNumber() * 1000;
+    let timestampMs;
+    try {
+      timestampMs = new Date(eventTime).getTime();
+      if (isNaN(timestampMs)) throw new Error();
+    } catch {
+      throw new Error(
+        "eventTime 必须是有效 ISO 8601 格式，如 2025-11-14T19:32:23Z"
+      );
+    }
+
     const assetID = `PLANT-${plantID}-${timestampMs}`;
 
     const asset = {
@@ -98,6 +111,7 @@ class EcoDataContract extends Contract {
     ctx,
     lakeID,
     name,
+    eventTime,
     waterQuality,
     temperature,
     depth,
@@ -109,8 +123,16 @@ class EcoDataContract extends Contract {
     const mspId = ctx.clientIdentity.getMSPID();
     if (mspId !== "Org1MSP") throw new Error("权限不足");
 
-    const txTimestamp = ctx.stub.getTxTimestamp();
-    const timestampMs = txTimestamp.seconds.toNumber() * 1000;
+    let timestampMs;
+    try {
+      timestampMs = new Date(eventTime).getTime();
+      if (isNaN(timestampMs)) throw new Error();
+    } catch {
+      throw new Error(
+        "eventTime 必须是有效 ISO 8601 格式，如 2025-11-14T19:32:23Z"
+      );
+    }
+
     const assetID = `LAKE-${lakeID}-${timestampMs}`;
 
     const asset = {
@@ -147,6 +169,7 @@ class EcoDataContract extends Contract {
   async CreateAirQualityAsset(
     ctx,
     stationID,
+    eventTime,
     latitude,
     longitude,
     pm25,
@@ -158,8 +181,16 @@ class EcoDataContract extends Contract {
     const mspId = ctx.clientIdentity.getMSPID();
     if (mspId !== "Org1MSP") throw new Error("权限不足");
 
-    const txTimestamp = ctx.stub.getTxTimestamp();
-    const timestampMs = txTimestamp.seconds.toNumber() * 1000;
+    let timestampMs;
+    try {
+      timestampMs = new Date(eventTime).getTime();
+      if (isNaN(timestampMs)) throw new Error();
+    } catch {
+      throw new Error(
+        "eventTime 必须是有效 ISO 8601 格式，如 2025-11-14T19:32:23Z"
+      );
+    }
+
     const assetID = `AIR-${stationID}-${timestampMs}`;
 
     const asset = {
@@ -261,6 +292,41 @@ class EcoDataContract extends Contract {
     results.sort((a, b) => a.timestampMs - b.timestampMs);
     return JSON.stringify(results);
   }
+
+  // ============== 获取湖泊历史==============
+  async GetLakeHistory(ctx, lakeID, startDate, endDate) {
+    const startMs = new Date(startDate).getTime();
+    const endMs = new Date(endDate).getTime();
+
+    const iterator = await ctx.stub.getStateByPartialCompositeKey(
+      "lake~id~ts",
+      [lakeID]
+    );
+    const results = [];
+
+    try {
+      let result = await iterator.next();
+      while (!result.done) {
+        const { key } = result.value;
+        const parts = ctx.stub.splitCompositeKey(key);
+        const ts = parseInt(parts.attributes[1]);
+
+        if (ts >= startMs && ts <= endMs) {
+          const assetID = `LAKE-${lakeID}-${ts}`;
+          const data = await ctx.stub.getState(assetID);
+          if (data && data.length > 0) {
+            results.push(JSON.parse(data.toString()));
+          }
+        }
+        result = await iterator.next();
+      }
+    } finally {
+      await iterator.close();
+    }
+
+    results.sort((a, b) => a.timestampMs - b.timestampMs);
+    return JSON.stringify(results);
+  }
   // ============== 获取最新植物状态 ==============
   async GetLatestPlantStatus(ctx, plantID) {
     const latestKey = `latest~plant~${plantID}`;
@@ -305,69 +371,54 @@ class EcoDataContract extends Contract {
     const data = await ctx.stub.getState(assetID);
     return data.toString();
   }
-
-  /**
-   * 通用大文件上链接口
-   * @param {Context} ctx
-   * @param {string} assetType      // "image", "audio", "video", "remoteSensing"
-   * @param {string} fileCID        // IPFS 返回的 CID
-   * @param {string} fileHash       // SHA256(file)
-   * @param {object} metadata       // 结构化元数据（必填）
-   * @param {string} relatedID      // 关联实体ID（如 animalID, lakeID）
-   * @returns {string} assetID
-   */
+  // ============== 大型文件上链 ==============
   async UploadLargeAsset(
     ctx,
+    businessID,
     assetType,
     fileCID,
     fileHash,
-    metadata,
-    relatedID
+    metadata
   ) {
-    // 权限检查
     const mspId = ctx.clientIdentity.getMSPID();
-    if (mspId !== "Org1MSP") throw new Error("仅数据提供方可上传");
+    if (mspId !== "Org1MSP") throw new Error("仅 Org1 可上传");
 
-    // 生成唯一assetID
+    // 检查是否已存在（防止重复）
+    const exists = await ctx.stub.getState(businessID);
+    if (exists && exists.length > 0) {
+      throw new Error(`businessID ${businessID} 已存在`);
+    }
+
     const timestampMs = ctx.stub.getTxTimestamp().seconds.toNumber() * 1000;
-    const assetID = `${assetType.toUpperCase()}-${
-      relatedID || "UNKNOWN"
-    }-${timestampMs}`;
 
-    // 组装通用资产结构
     const asset = {
       docType: "largeAsset",
-      assetID,
-      assetType, // image / audio / video / remoteSensing
-      fileCID, // ipfs://Qm...
-      fileHash, // sha256:abc123...
+      assetID: businessID, // 直接使用 businessID
+      businessID, // 保留原字段
+      assetType,
+      fileCID,
+      fileHash,
       timestamp: new Date(timestampMs).toISOString(),
       timestampMs,
       txID: ctx.stub.getTxID(),
       owner: ctx.clientIdentity.getID(),
-      relatedID, // 关联实体
-      metadata: metadata || {}, // 结构化元数据
+      metadata: JSON.parse(metadata || "{}"),
       status: "active",
     };
 
-    // 写入世界状态
-    await ctx.stub.putState(assetID, Buffer.from(JSON.stringify(asset)));
-
-    // 复合键索引（支持按类型、关联ID、时间查询）
-    const typeIndex = ctx.stub.createCompositeKey("type~related~ts", [
-      assetType,
-      relatedID || "",
-      timestampMs + "",
-    ]);
-    await ctx.stub.putState(typeIndex, Buffer.from(""));
-
-    const latestIndex = ctx.stub.createCompositeKey("latest~type~related", [
-      assetType,
-      relatedID || "",
-    ]);
-    await ctx.stub.putState(latestIndex, Buffer.from(assetID));
+    // 直接用 businessID 作为键写入
+    await ctx.stub.putState(businessID, Buffer.from(JSON.stringify(asset)));
 
     return JSON.stringify(asset);
+  }
+
+  // ============== 按 businessID 精确查询 ==============
+  async GetLargeAssetByID(ctx, businessID) {
+    const data = await ctx.stub.getState(businessID);
+    if (!data || data.length === 0) {
+      throw new Error(`未找到 businessID: ${businessID}`);
+    }
+    return data.toString();
   }
 
   // ============== 获取调用者ID ==============
@@ -382,27 +433,32 @@ class EcoDataContract extends Contract {
 
     const info = {
       chaincodeName: "Econdatacontract",
-      version: "1.0.4",
-      description: "生态数据可信存储合约,解决了上一个版本的历史朔源问题",
+      version: "1.0.6",
+      description: "生态数据可信存储合约,修改了上一版,无法提交历史数据的痛点",
       database: "LevelDB",
       availableFunctions: [
         "CreateAnimalTrackAsset",
         "CreatePlantAsset",
         "CreateLakeAsset",
         "CreateAirQualityAsset",
+        "UploadLargeAsset",
+
         "GetLatestPlantStatus",
         "GetLatestAirQuality",
         "GetLatestLakeData",
-        "UploadLargeAsset",
         "GetLatestAnimalTrack",
+        "GetLargeAssetByID",
+
         "GetAnimalTrackByDateRange",
         "GetPlantHistory",
+        "GetLakeHistory",
+
         "GetCallerId",
         "help",
       ],
       currentCaller: { mspId, callerId },
-      lastUpdated: "2025-11-12",
-      sequence: "4",
+      lastUpdated: "2025-11-14",
+      sequence: "5",
     };
 
     return JSON.stringify(info, null, 2);
