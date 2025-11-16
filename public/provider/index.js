@@ -390,6 +390,201 @@ function renderChainBadge(txId) {
 // ====================
 let selectedCreateType = '';
 
+// 检查动物ID是否已存在，如果存在则自动填充信息
+async function checkAnimalExists() {
+  const animalId = document.getElementById('create-animal-id')?.value?.trim();
+  if (!animalId) return;
+  
+  const nameInput = document.getElementById('create-animal-name');
+  const speciesInput = document.getElementById('create-species');
+  const nameHint = document.getElementById('animal-name-hint');
+  const speciesHint = document.getElementById('species-hint');
+  
+  try {
+    const response = await fetch(`${API_BASE_URL}/org1/metadata/animal/${animalId}`, {
+      headers: {
+        Authorization: `Bearer ${getToken()}`,
+      },
+    });
+    
+    if (response.ok) {
+      const result = await response.json();
+      if (result.success && result.data) {
+        // 动物已存在，自动填充信息并禁用编辑
+        nameInput.value = result.data.animalName;
+        speciesInput.value = result.data.species;
+        nameInput.readOnly = true;
+        speciesInput.readOnly = true;
+        nameInput.style.backgroundColor = '#f0f0f0';
+        speciesInput.style.backgroundColor = '#f0f0f0';
+        nameHint.style.display = 'block';
+        nameHint.style.color = '#28a745';
+        nameHint.textContent = '✓ 已自动填充（该动物已存在）';
+        speciesHint.style.display = 'block';
+        speciesHint.style.color = '#28a745';
+        speciesHint.textContent = '✓ 已自动填充';
+      }
+    } else {
+      // 动物不存在，保持可编辑
+      nameInput.value = '';
+      speciesInput.value = '';
+      nameInput.readOnly = false;
+      speciesInput.readOnly = false;
+      nameInput.style.backgroundColor = '';
+      speciesInput.style.backgroundColor = '';
+      nameHint.style.display = 'block';
+      nameHint.style.color = '#6c757d';
+      nameHint.textContent = '新动物，请输入名称';
+      speciesHint.style.display = 'block';
+      speciesHint.style.color = '#6c757d';
+      speciesHint.textContent = '新动物，请输入物种';
+    }
+  } catch (error) {
+    console.error('查询动物信息失败:', error);
+    // 出错时保持可编辑
+    nameInput.readOnly = false;
+    speciesInput.readOnly = false;
+    nameInput.style.backgroundColor = '';
+    speciesInput.style.backgroundColor = '';
+  }
+}
+
+// 检查湖泊ID是否已存在
+async function checkLakeExists() {
+  const lakeId = document.getElementById('create-lake-id')?.value?.trim();
+  if (!lakeId) return;
+  
+  const nameInput = document.getElementById('create-lake-name');
+  const nameHint = document.getElementById('lake-name-hint');
+  
+  try {
+    const response = await fetch(`${API_BASE_URL}/org1/metadata/lake/${lakeId}`, {
+      headers: {
+        Authorization: `Bearer ${getToken()}`,
+      },
+    });
+    
+    if (response.ok) {
+      const result = await response.json();
+      if (result.success && result.data) {
+        nameInput.value = result.data.lakeName;
+        nameInput.readOnly = true;
+        nameInput.style.backgroundColor = '#f0f0f0';
+        nameHint.style.display = 'block';
+        nameHint.style.color = '#28a745';
+        nameHint.textContent = '✓ 已自动填充（该湖泊已存在）';
+      }
+    } else {
+      nameInput.value = '';
+      nameInput.readOnly = false;
+      nameInput.style.backgroundColor = '';
+      nameHint.style.display = 'block';
+      nameHint.style.color = '#6c757d';
+      nameHint.textContent = '新湖泊，请输入名称';
+    }
+  } catch (error) {
+    console.error('查询湖泊信息失败:', error);
+    nameInput.readOnly = false;
+    nameInput.style.backgroundColor = '';
+  }
+}
+
+// 检查植物ID是否已存在
+async function checkPlantExists() {
+  const plantId = document.getElementById('create-plant-id')?.value?.trim();
+  if (!plantId) return;
+  
+  const nameInput = document.getElementById('create-plant-name');
+  const speciesInput = document.getElementById('create-species');
+  const nameHint = document.getElementById('plant-name-hint');
+  const speciesHint = document.getElementById('plant-species-hint');
+  
+  try {
+    const response = await fetch(`${API_BASE_URL}/org1/metadata/plant/${plantId}`, {
+      headers: {
+        Authorization: `Bearer ${getToken()}`,
+      },
+    });
+    
+    if (response.ok) {
+      const result = await response.json();
+      if (result.success && result.data) {
+        nameInput.value = result.data.plantName;
+        speciesInput.value = result.data.species;
+        nameInput.readOnly = true;
+        speciesInput.readOnly = true;
+        nameInput.style.backgroundColor = '#f0f0f0';
+        speciesInput.style.backgroundColor = '#f0f0f0';
+        nameHint.style.display = 'block';
+        nameHint.style.color = '#28a745';
+        nameHint.textContent = '✓ 已自动填充（该植物已存在）';
+        speciesHint.style.display = 'block';
+        speciesHint.style.color = '#28a745';
+        speciesHint.textContent = '✓ 已自动填充';
+      }
+    } else {
+      nameInput.value = '';
+      speciesInput.value = '';
+      nameInput.readOnly = false;
+      speciesInput.readOnly = false;
+      nameInput.style.backgroundColor = '';
+      speciesInput.style.backgroundColor = '';
+      nameHint.style.display = 'block';
+      nameHint.style.color = '#6c757d';
+      nameHint.textContent = '新植物，请输入名称';
+      speciesHint.style.display = 'block';
+      speciesHint.style.color = '#6c757d';
+      speciesHint.textContent = '新植物，请输入物种';
+    }
+  } catch (error) {
+    console.error('查询植物信息失败:', error);
+    nameInput.readOnly = false;
+    speciesInput.readOnly = false;
+    nameInput.style.backgroundColor = '';
+    speciesInput.style.backgroundColor = '';
+  }
+}
+
+// 检查空气监测站ID是否已存在
+async function checkAirStationExists() {
+  const stationId = document.getElementById('create-station-id')?.value?.trim();
+  if (!stationId) return;
+  
+  const nameInput = document.getElementById('create-station-name');
+  const nameHint = document.getElementById('station-name-hint');
+  
+  try {
+    const response = await fetch(`${API_BASE_URL}/org1/metadata/air/${stationId}`, {
+      headers: {
+        Authorization: `Bearer ${getToken()}`,
+      },
+    });
+    
+    if (response.ok) {
+      const result = await response.json();
+      if (result.success && result.data) {
+        nameInput.value = result.data.stationName;
+        nameInput.readOnly = true;
+        nameInput.style.backgroundColor = '#f0f0f0';
+        nameHint.style.display = 'block';
+        nameHint.style.color = '#28a745';
+        nameHint.textContent = '✓ 已自动填充（该监测站已存在）';
+      }
+    } else {
+      nameInput.value = '';
+      nameInput.readOnly = false;
+      nameInput.style.backgroundColor = '';
+      nameHint.style.display = 'block';
+      nameHint.style.color = '#6c757d';
+      nameHint.textContent = '新监测站，请输入名称';
+    }
+  } catch (error) {
+    console.error('查询监测站信息失败:', error);
+    nameInput.readOnly = false;
+    nameInput.style.backgroundColor = '';
+  }
+}
+
 function openCreateModal() {
   document.getElementById('createModal').classList.add('show');
   document.getElementById('type-selector').style.display = 'grid';
@@ -414,6 +609,31 @@ function selectAssetType(type) {
   
   document.getElementById('createForm').style.display = 'block';
   document.getElementById('submitCreateBtn').style.display = 'block';
+  
+  // 为各类型ID字段添加自动查询监听
+  setTimeout(() => {
+    if (type === 'animal') {
+      const animalIdInput = document.getElementById('create-animal-id');
+      if (animalIdInput) {
+        animalIdInput.addEventListener('blur', checkAnimalExists);
+      }
+    } else if (type === 'lake') {
+      const lakeIdInput = document.getElementById('create-lake-id');
+      if (lakeIdInput) {
+        lakeIdInput.addEventListener('blur', checkLakeExists);
+      }
+    } else if (type === 'plant') {
+      const plantIdInput = document.getElementById('create-plant-id');
+      if (plantIdInput) {
+        plantIdInput.addEventListener('blur', checkPlantExists);
+      }
+    } else if (type === 'air') {
+      const stationIdInput = document.getElementById('create-station-id');
+      if (stationIdInput) {
+        stationIdInput.addEventListener('blur', checkAirStationExists);
+      }
+    }
+  }, 100);
 }
 
 function getCreateFormFields(type) {
@@ -425,15 +645,17 @@ function getCreateFormFields(type) {
           <div class="form-group">
             <label>动物ID <span class="required">*</span></label>
             <input type="text" id="create-animal-id" required placeholder="如: A001">
-            <small style="color:#999;">业务编号，用于标识该动物</small>
+            <small style="color:#999;">业务编号，用于标识该动物。输入后自动检查是否已存在</small>
           </div>
           <div class="form-group">
             <label>动物名称 <span class="required">*</span></label>
             <input type="text" id="create-animal-name" required placeholder="如: 东北虎">
+            <small id="animal-name-hint" style="color:#999;display:none;">已自动填充</small>
           </div>
           <div class="form-group">
             <label>物种 <span class="required">*</span></label>
             <input type="text" id="create-species" required placeholder="如: 虎">
+            <small id="species-hint" style="color:#999;display:none;">已自动填充</small>
           </div>
         </div>
         
@@ -457,10 +679,12 @@ function getCreateFormFields(type) {
           <div class="form-group">
             <label>湖泊ID <span class="required">*</span></label>
             <input type="text" id="create-lake-id" required placeholder="如: L001">
+            <small style="color:#999;">业务编号，输入后自动检查是否已存在</small>
           </div>
           <div class="form-group">
             <label>湖泊名称 <span class="required">*</span></label>
             <input type="text" id="create-lake-name" required placeholder="如: 洞庭湖">
+            <small id="lake-name-hint" style="color:#999;display:none;"></small>
           </div>
         </div>
         

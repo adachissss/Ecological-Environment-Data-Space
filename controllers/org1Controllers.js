@@ -545,6 +545,142 @@ const createAnimalMetadata = async (req, res) => {
 };
 
 /**
+ * 获取单个动物元数据
+ * GET /org1/metadata/animal/:animalID
+ */
+const getAnimalMetadata = async (req, res) => {
+  try {
+    const user = jwtUtil.parseUserFromToken(req);
+
+    if (user.institution !== "org1") {
+      return res.status(403).json({ success: false, message: "仅数据提供方(Org1)可访问" });
+    }
+
+    const { animalID } = req.params;
+
+    const [animals] = await Pool.query(
+      "SELECT animalID, animalName, species FROM Animal WHERE animalID = ? AND ownerID = ?",
+      [animalID, user.id]
+    );
+
+    if (animals.length === 0) {
+      return res.status(404).json({ success: false, message: "动物不存在" });
+    }
+
+    res.status(200).json({
+      success: true,
+      data: animals[0],
+    });
+
+  } catch (error) {
+    console.error("获取动物元数据失败:", error);
+    res.status(500).json({ success: false, message: error.message || "服务器错误" });
+  }
+};
+
+/**
+ * 获取单个湖泊元数据
+ * GET /org1/metadata/lake/:lakeID
+ */
+const getLakeMetadata = async (req, res) => {
+  try {
+    const user = jwtUtil.parseUserFromToken(req);
+
+    if (user.institution !== "org1") {
+      return res.status(403).json({ success: false, message: "仅数据提供方(Org1)可访问" });
+    }
+
+    const { lakeID } = req.params;
+
+    const [lakes] = await Pool.query(
+      "SELECT lakeID, lakeName FROM Lake WHERE lakeID = ? AND ownerID = ?",
+      [lakeID, user.id]
+    );
+
+    if (lakes.length === 0) {
+      return res.status(404).json({ success: false, message: "湖泊不存在" });
+    }
+
+    res.status(200).json({
+      success: true,
+      data: lakes[0],
+    });
+
+  } catch (error) {
+    console.error("获取湖泊元数据失败:", error);
+    res.status(500).json({ success: false, message: error.message || "服务器错误" });
+  }
+};
+
+/**
+ * 获取单个植物元数据
+ * GET /org1/metadata/plant/:plantID
+ */
+const getPlantMetadata = async (req, res) => {
+  try {
+    const user = jwtUtil.parseUserFromToken(req);
+
+    if (user.institution !== "org1") {
+      return res.status(403).json({ success: false, message: "仅数据提供方(Org1)可访问" });
+    }
+
+    const { plantID } = req.params;
+
+    const [plants] = await Pool.query(
+      "SELECT plantID, plantName, species FROM Plant WHERE plantID = ? AND ownerID = ?",
+      [plantID, user.id]
+    );
+
+    if (plants.length === 0) {
+      return res.status(404).json({ success: false, message: "植物不存在" });
+    }
+
+    res.status(200).json({
+      success: true,
+      data: plants[0],
+    });
+
+  } catch (error) {
+    console.error("获取植物元数据失败:", error);
+    res.status(500).json({ success: false, message: error.message || "服务器错误" });
+  }
+};
+
+/**
+ * 获取单个空气质量监测站元数据
+ * GET /org1/metadata/air/:stationID
+ */
+const getAirMetadata = async (req, res) => {
+  try {
+    const user = jwtUtil.parseUserFromToken(req);
+
+    if (user.institution !== "org1") {
+      return res.status(403).json({ success: false, message: "仅数据提供方(Org1)可访问" });
+    }
+
+    const { stationID } = req.params;
+
+    const [stations] = await Pool.query(
+      "SELECT stationID, stationName FROM Air WHERE stationID = ? AND ownerID = ?",
+      [stationID, user.id]
+    );
+
+    if (stations.length === 0) {
+      return res.status(404).json({ success: false, message: "监测站不存在" });
+    }
+
+    res.status(200).json({
+      success: true,
+      data: stations[0],
+    });
+
+  } catch (error) {
+    console.error("获取监测站元数据失败:", error);
+    res.status(500).json({ success: false, message: error.message || "服务器错误" });
+  }
+};
+
+/**
  * 创建湖泊元数据
  * POST /org1/metadata/lake
  */
@@ -791,9 +927,13 @@ module.exports = {
   
   // 创建元数据
   createAnimalMetadata,
+  getAnimalMetadata,
   createLakeMetadata,
+  getLakeMetadata,
   createPlantMetadata,
+  getPlantMetadata,
   createAirMetadata,
+  getAirMetadata,
   
   // 直接上链
   createAnimalTrack,
