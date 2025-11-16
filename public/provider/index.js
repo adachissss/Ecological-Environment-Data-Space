@@ -251,7 +251,6 @@ function renderAnimalTable(data) {
           <th>动物名称</th>
           <th>物种</th>
           <th>状态</th>
-          <th>操作</th>
         </tr>
       </thead>
       <tbody>
@@ -264,7 +263,6 @@ function renderAnimalTable(data) {
             <td>${item.animalName || '-'}</td>
             <td>${item.species || '-'}</td>
             <td><span class="status-badge status-${item.status}">${item.status}</span></td>
-            <td class="action-cell">${renderActionButtons(item, 'animal')}</td>
           </tr>
         `
           )
@@ -284,7 +282,6 @@ function renderLakeTable(data) {
           <th>湖泊ID</th>
           <th>湖泊名称</th>
           <th>状态</th>
-          <th>操作</th>
         </tr>
       </thead>
       <tbody>
@@ -296,7 +293,6 @@ function renderLakeTable(data) {
             <td><strong>${item.lakeID}</strong></td>
             <td>${item.lakeName || '-'}</td>
             <td><span class="status-badge status-${item.status}">${item.status}</span></td>
-            <td class="action-cell">${renderActionButtons(item, 'lake')}</td>
           </tr>
         `
           )
@@ -317,7 +313,6 @@ function renderAirTable(data) {
           <th>监测站ID</th>
           <th>监测站名称</th>
           <th>状态</th>
-          <th>操作</th>
         </tr>
       </thead>
       <tbody>
@@ -329,7 +324,6 @@ function renderAirTable(data) {
             <td><strong>${item.airID}</strong></td>
             <td>${item.airName || '-'}</td>
             <td><span class="status-badge status-${item.status}">${item.status}</span></td>
-            <td class="action-cell">${renderActionButtons(item, 'air')}</td>
           </tr>
         `
           )
@@ -350,7 +344,6 @@ function renderPlantTable(data) {
           <th>植物名称</th>
           <th>物种</th>
           <th>状态</th>
-          <th>操作</th>
         </tr>
       </thead>
       <tbody>
@@ -363,7 +356,6 @@ function renderPlantTable(data) {
             <td>${item.plantName || '-'}</td>
             <td>${item.species || '-'}</td>
             <td><span class="status-badge status-${item.status}">${item.status}</span></td>
-            <td class="action-cell">${renderActionButtons(item, 'plant')}</td>
           </tr>
         `
           )
@@ -393,116 +385,6 @@ function renderChainBadge(txId) {
 }
 
 // 渲染操作按钮
-function renderActionButtons(asset, type) {
-  let buttons = '';
-  buttons += `<button class="btn-action btn-view" onclick="viewAsset('${asset.id}', '${type}')">查看</button>`;
-  buttons += `<button class="btn-action btn-edit" onclick="editAsset('${asset.id}', '${type}')">编辑</button>`;
-  return buttons;
-}
-
-// 编辑资产
-function editAsset(assetId) {
-  const asset = allAssetsData.find(a => a.asset_id === assetId);
-  if (!asset) {
-    alert("资产不存在");
-    return;
-  }
-  openEditModal(asset);
-}
-
-// 查看资产详情
-function viewAsset(assetId) {
-  const asset = allAssetsData.find(a => a.asset_id === assetId);
-  if (!asset) {
-    alert("资产不存在");
-    return;
-  }
-  openViewModal(asset);
-}
-
-// 上链操作（从表格按钮直接调用，通过asset_id查找）
-async function uploadToChainById(assetId) {
-  const asset = allAssetsData.find(a => a.asset_id === assetId);
-  if (!asset) {
-    alert('无法获取资产信息');
-    return;
-  }
-  await uploadToChain(asset);
-}
-
-// 上链操作（接收asset对象）
-async function uploadToChain(asset) {
-  if (!asset) {
-    alert('无法获取资产信息');
-    return;
-  }
-
-  // 检查审核状态
-  if (asset.audit_status !== 1) {
-    alert('只有已通过审核的资产才能上链');
-    return;
-  }
-
-  // 检查是否已上链
-  if (asset.tx_id) {
-    alert('该资产已上链，交易ID: ' + asset.tx_id);
-    return;
-  }
-
-  const assetIdDisplay = asset.animal_id || 
-                         asset.lake_id || 
-                         asset.station_id || 
-                         asset.plant_id || 
-                         asset.id;
-
-  if (!confirm(`确定要将资产 ${assetIdDisplay} 上传到区块链吗？`)) {
-    return;
-  }
-
-  try {
-    // 根据资产类型确定API路径
-    let chainPath = '';
-    if (asset.asset_type === 'animal_track') {
-      chainPath = '/chain/animal-track';
-    } else if (asset.asset_type === 'lake') {
-      chainPath = '/chain/lake';
-    } else if (asset.asset_type === 'air_quality') {
-      chainPath = '/chain/air-quality';
-    } else if (asset.asset_type === 'plant') {
-      chainPath = '/chain/plant';
-    } else {
-      alert('未知的资产类型: ' + asset.asset_type);
-      return;
-    }
-
-    const response = await fetch(`${API_BASE_URL}${chainPath}`, {
-      method: 'POST',
-      headers: {
-        'Content-Type': 'application/json',
-        'Authorization': `Bearer ${getToken()}`
-      },
-      body: JSON.stringify({
-        id: asset.id
-      })
-    });
-
-    const result = await response.json();
-
-    if (result.success) {
-      alert(`上链成功！\n资产ID: ${result.data.assetID}\n交易ID: ${result.data.txID}`);
-      
-      // 重新加载数据
-      await loadAssets(currentTab);
-    } else {
-      alert('上链失败: ' + result.message);
-    }
-
-  } catch (error) {
-    console.error('上链失败:', error);
-    alert('上链失败: ' + error.message);
-  }
-}
-
 // ====================
 // 创建资产模态窗口相关函数
 // ====================
@@ -553,10 +435,6 @@ function getCreateFormFields(type) {
             <label>物种 <span class="required">*</span></label>
             <input type="text" id="create-species" required placeholder="如: 虎">
           </div>
-          <div class="form-group">
-            <label>状态</label>
-            <input type="text" id="create-status" value="active" placeholder="如: active">
-          </div>
         </div>
         
         <h3 style="color:#667eea;margin:25px 0 15px;">详细数据（上传到区块链）</h3>
@@ -583,10 +461,6 @@ function getCreateFormFields(type) {
           <div class="form-group">
             <label>湖泊名称 <span class="required">*</span></label>
             <input type="text" id="create-lake-name" required placeholder="如: 洞庭湖">
-          </div>
-          <div class="form-group">
-            <label>状态</label>
-            <input type="text" id="create-status" value="active">
           </div>
         </div>
         
@@ -635,10 +509,6 @@ function getCreateFormFields(type) {
           <div class="form-group">
             <label>监测站名称 <span class="required">*</span></label>
             <input type="text" id="create-air-name" required placeholder="如: 北京朝阳站">
-          </div>
-          <div class="form-group">
-            <label>状态</label>
-            <input type="text" id="create-status" value="active">
           </div>
         </div>
         
@@ -690,10 +560,6 @@ function getCreateFormFields(type) {
           <div class="form-group">
             <label>物种 <span class="required">*</span></label>
             <input type="text" id="create-species" required placeholder="如: 松科">
-          </div>
-          <div class="form-group">
-            <label>状态</label>
-            <input type="text" id="create-status" value="active">
           </div>
         </div>
         
@@ -833,7 +699,6 @@ function collectCreateFormData(type) {
         const animalID = document.getElementById('create-animal-id')?.value;
         const animalName = document.getElementById('create-animal-name')?.value;
         const species = document.getElementById('create-species')?.value;
-        const status = document.getElementById('create-status')?.value || 'active';
         const latitude = document.getElementById('create-latitude')?.value;
         const longitude = document.getElementById('create-longitude')?.value;
 
@@ -845,8 +710,7 @@ function collectCreateFormData(type) {
           metadata: {
             animalID,
             animalName,
-            species,
-            status
+            species
           },
           chainData: {
             animalId: animalID,
@@ -858,7 +722,6 @@ function collectCreateFormData(type) {
       case 'lake':
         const lakeID = document.getElementById('create-lake-id')?.value;
         const lakeName = document.getElementById('create-lake-name')?.value;
-        const lakeStatus = document.getElementById('create-status')?.value || 'active';
         const waterQuality = document.getElementById('create-water-quality')?.value;
         const temperature = document.getElementById('create-temperature')?.value;
         const depth = document.getElementById('create-depth')?.value;
@@ -874,8 +737,7 @@ function collectCreateFormData(type) {
         return {
           metadata: {
             lakeID,
-            lakeName,
-            status: lakeStatus
+            lakeName
           },
           chainData: {
             lakeId: lakeID,
@@ -894,7 +756,6 @@ function collectCreateFormData(type) {
         const plantID = document.getElementById('create-plant-id')?.value;
         const plantName = document.getElementById('create-plant-name')?.value;
         const plantSpecies = document.getElementById('create-species')?.value;
-        const plantStatus = document.getElementById('create-status')?.value || 'active';
         const growthStatus = document.getElementById('create-growth-status')?.value;
         const plantLat = document.getElementById('create-latitude')?.value;
         const plantLng = document.getElementById('create-longitude')?.value;
@@ -909,8 +770,7 @@ function collectCreateFormData(type) {
           metadata: {
             plantID,
             plantName,
-            species: plantSpecies,
-            status: plantStatus
+            species: plantSpecies
           },
           chainData: {
             plantId: plantID,
@@ -926,7 +786,6 @@ function collectCreateFormData(type) {
       case 'air':
         const airID = document.getElementById('create-air-id')?.value;
         const airName = document.getElementById('create-air-name')?.value;
-        const airStatus = document.getElementById('create-status')?.value || 'active';
         const airLat = document.getElementById('create-latitude')?.value;
         const airLng = document.getElementById('create-longitude')?.value;
         const pm25 = document.getElementById('create-pm25')?.value;
@@ -942,8 +801,7 @@ function collectCreateFormData(type) {
         return {
           metadata: {
             airID,
-            airName,
-            status: airStatus
+            airName
           },
           chainData: {
             airId: airID,

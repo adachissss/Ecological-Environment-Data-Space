@@ -1,6 +1,6 @@
 const { Pool } = require("../db");
 const jwtUtil = require("../Utils/jwtController");
-const { connectToNetwork } = require("../gateway");
+const chainController = require("./chainController");
 
 /**
  * 获取元数据统计信息
@@ -340,7 +340,6 @@ const getLatestLakeData = async (req, res) => {
  * POST /org1/chain/animal-track
  */
 const createAnimalTrack = async (req, res) => {
-  let gateway;
   try {
     const user = jwtUtil.parseUserFromToken(req);
 
@@ -348,7 +347,7 @@ const createAnimalTrack = async (req, res) => {
       return res.status(403).json({ success: false, message: "仅数据提供方(Org1)可访问" });
     }
 
-    const { animalId, latitude, longitude } = req.body;
+    const { animalId, latitude, longitude, eventTime } = req.body;
 
     // 数据验证
     if (!animalId || !latitude || !longitude) {
@@ -365,19 +364,16 @@ const createAnimalTrack = async (req, res) => {
       return res.status(404).json({ success: false, message: "动物不存在，请先创建动物元数据" });
     }
 
-    // 连接到区块链并直接上链
-    const { contract, gateway: gw } = await connectToNetwork(user.userId, user.institution);
-    gateway = gw;
-
-    const result = await contract.submitTransaction(
-      "CreateAnimalTrackAsset",
+    // 使用 chainController 上链
+    const timestamp = eventTime || new Date().toISOString();
+    const chainAsset = await chainController.uploadAnimalTrackToChain(
       animalId,
-      latitude.toString(),
-      longitude.toString(),
-      "active"
+      timestamp,
+      latitude,
+      longitude,
+      user.userId,
+      user.institution
     );
-
-    const chainAsset = JSON.parse(result.toString());
 
     res.status(201).json({
       success: true,
@@ -388,10 +384,6 @@ const createAnimalTrack = async (req, res) => {
   } catch (error) {
     console.error("创建动物轨迹失败:", error);
     res.status(500).json({ success: false, message: error.message || "服务器错误" });
-  } finally {
-    if (gateway) {
-      gateway.disconnect();
-    }
   }
 };
 
@@ -400,7 +392,6 @@ const createAnimalTrack = async (req, res) => {
  * POST /org1/chain/lake
  */
 const createLakeData = async (req, res) => {
-  let gateway;
   try {
     const user = jwtUtil.parseUserFromToken(req);
 
@@ -408,7 +399,7 @@ const createLakeData = async (req, res) => {
       return res.status(403).json({ success: false, message: "仅数据提供方(Org1)可访问" });
     }
 
-    const { lakeId, name, waterQuality, temperature, depth, pollutantLevel, waterLevel, latitude, longitude } = req.body;
+    const { lakeId, name, waterQuality, temperature, depth, pollutantLevel, waterLevel, latitude, longitude, eventTime } = req.body;
 
     if (!lakeId || !latitude || !longitude) {
       return res.status(400).json({ success: false, message: "缺少必填字段：lakeId, latitude, longitude" });
@@ -424,24 +415,22 @@ const createLakeData = async (req, res) => {
       return res.status(404).json({ success: false, message: "湖泊不存在，请先创建湖泊元数据" });
     }
 
-    const { contract, gateway: gw } = await connectToNetwork(user.userId, user.institution);
-    gateway = gw;
-
-    const result = await contract.submitTransaction(
-      "CreateLakeAsset",
+    // 使用 chainController 上链
+    const timestamp = eventTime || new Date().toISOString();
+    const chainAsset = await chainController.uploadLakeToChain(
       lakeId,
       name || "",
+      timestamp,
       waterQuality || "",
-      (temperature || 0).toString(),
-      (depth || 0).toString(),
+      temperature,
+      depth,
       pollutantLevel || "低",
-      (waterLevel || 0).toString(),
-      latitude.toString(),
-      longitude.toString(),
-      "active"
+      waterLevel,
+      latitude,
+      longitude,
+      user.userId,
+      user.institution
     );
-
-    const chainAsset = JSON.parse(result.toString());
 
     res.status(201).json({
       success: true,
@@ -452,10 +441,6 @@ const createLakeData = async (req, res) => {
   } catch (error) {
     console.error("创建湖泊数据失败:", error);
     res.status(500).json({ success: false, message: error.message || "服务器错误" });
-  } finally {
-    if (gateway) {
-      gateway.disconnect();
-    }
   }
 };
 
@@ -464,7 +449,6 @@ const createLakeData = async (req, res) => {
  * POST /org1/chain/plant
  */
 const createPlantData = async (req, res) => {
-  let gateway;
   try {
     const user = jwtUtil.parseUserFromToken(req);
 
@@ -472,7 +456,7 @@ const createPlantData = async (req, res) => {
       return res.status(403).json({ success: false, message: "仅数据提供方(Org1)可访问" });
     }
 
-    const { plantId, species, growthStatus, latitude, longitude, growthStage, environmentConditions } = req.body;
+    const { plantId, species, growthStatus, latitude, longitude, growthStage, environmentConditions, eventTime } = req.body;
 
     if (!plantId || !latitude || !longitude) {
       return res.status(400).json({ success: false, message: "缺少必填字段：plantId, latitude, longitude" });
@@ -488,21 +472,20 @@ const createPlantData = async (req, res) => {
       return res.status(404).json({ success: false, message: "植物不存在，请先创建植物元数据" });
     }
 
-    const { contract, gateway: gw } = await connectToNetwork(user.userId, user.institution);
-    gateway = gw;
-
-    const result = await contract.submitTransaction(
-      "CreatePlantAsset",
+    // 使用 chainController 上链
+    const timestamp = eventTime || new Date().toISOString();
+    const chainAsset = await chainController.uploadPlantToChain(
       plantId,
+      timestamp,
       species || "",
       growthStatus || "",
-      latitude.toString(),
-      longitude.toString(),
+      latitude,
+      longitude,
       growthStage || "",
-      JSON.stringify(environmentConditions || {})
+      environmentConditions || {},
+      user.userId,
+      user.institution
     );
-
-    const chainAsset = JSON.parse(result.toString());
 
     res.status(201).json({
       success: true,
@@ -513,10 +496,6 @@ const createPlantData = async (req, res) => {
   } catch (error) {
     console.error("创建植物数据失败:", error);
     res.status(500).json({ success: false, message: error.message || "服务器错误" });
-  } finally {
-    if (gateway) {
-      gateway.disconnect();
-    }
   }
 };
 
@@ -744,7 +723,6 @@ const createAirMetadata = async (req, res) => {
  * POST /org1/chain/air-quality
  */
 const createAirQualityData = async (req, res) => {
-  let gateway;
   try {
     const user = jwtUtil.parseUserFromToken(req);
 
@@ -752,7 +730,7 @@ const createAirQualityData = async (req, res) => {
       return res.status(403).json({ success: false, message: "仅数据提供方(Org1)可访问" });
     }
 
-    const { airId, latitude, longitude, pm25, pm10, co2, temperature, humidity } = req.body;
+    const { airId, latitude, longitude, pm25, pm10, co2, temperature, humidity, eventTime } = req.body;
 
     if (!airId || !latitude || !longitude || !pm25 || !pm10) {
       return res.status(400).json({ success: false, message: "缺少必填字段：airId, latitude, longitude, pm25, pm10" });
@@ -768,23 +746,21 @@ const createAirQualityData = async (req, res) => {
       return res.status(404).json({ success: false, message: "监测站不存在，请先创建监测站元数据" });
     }
 
-    const { contract, gateway: gw } = await connectToNetwork(user.userId, user.institution);
-    gateway = gw;
-
-    const result = await contract.submitTransaction(
-      "CreateAirQualityAsset",
+    // 使用 chainController 上链
+    const timestamp = eventTime || new Date().toISOString();
+    const chainAsset = await chainController.uploadAirQualityToChain(
       airId,
-      latitude.toString(),
-      longitude.toString(),
-      (pm25 || 0).toString(),
-      (pm10 || 0).toString(),
-      (co2 || 0).toString(),
-      (temperature || 0).toString(),
-      (humidity || 0).toString(),
-      "active"
+      timestamp,
+      latitude,
+      longitude,
+      pm25,
+      pm10,
+      co2,
+      temperature,
+      humidity,
+      user.userId,
+      user.institution
     );
-
-    const chainAsset = JSON.parse(result.toString());
 
     res.status(201).json({
       success: true,
@@ -795,10 +771,6 @@ const createAirQualityData = async (req, res) => {
   } catch (error) {
     console.error("创建空气质量数据失败:", error);
     res.status(500).json({ success: false, message: error.message || "服务器错误" });
-  } finally {
-    if (gateway) {
-      gateway.disconnect();
-    }
   }
 };
 
