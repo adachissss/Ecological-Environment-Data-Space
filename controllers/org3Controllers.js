@@ -1,7 +1,10 @@
-const { Pool } = require("../db");  // 引入数据库连接池
-
+const { Pool } = require("../db"); // 引入数据库连接池
+const {
+  getHistryAnimalTrack,
+  getHistryPlant,
+  getHistryLake,
+} = require("./chainController");
 module.exports = {
-
   /** 获取 Animal 表 */
   async getAllAnimalRecords(req, res) {
     try {
@@ -23,7 +26,6 @@ module.exports = {
       });
     }
   },
-
 
   /** 获取 Lake 表 */
   async getAllLakeRecords(req, res) {
@@ -47,7 +49,6 @@ module.exports = {
     }
   },
 
-
   /** 获取 Plant 表 */
   async getAllPlantRecords(req, res) {
     try {
@@ -69,7 +70,6 @@ module.exports = {
       });
     }
   },
-
 
   /** 获取所有表（Animal, Lake, Plant） */
   async getAllRecords(req, res) {
@@ -100,8 +100,6 @@ module.exports = {
     }
   },
 
-
-  /** 获取 EcoWarning 表 */
   async getAllWarningRecords(req, res) {
     try {
       const connection = await Pool.getConnection();
@@ -125,4 +123,94 @@ module.exports = {
     }
   },
 
+  async getHistryAnimalTrack(req, res) {
+    const { animalID, startDate, endDate } = req.body;
+    if (!animalID || !startDate || !endDate) {
+      return res
+        .status(400)
+        .json({ ok: false, message: "animalID, startDate, endDate 不能为空" });
+    }
+
+    let userId = "adachi03";
+    let institution = "Org3";
+    try {
+      const historyData = await getHistryAnimalTrack(
+        animalID,
+        startDate,
+        endDate,
+        userId,
+        institution
+      );
+      res.json({
+        ok: true,
+        message: "获取动物轨迹历史数据成功",
+        data: historyData,
+      });
+    } catch (error) {
+      console.error("Error fetching animal track history:", error);
+      res.status(500).json({
+        ok: false,
+        message: "Error fetching animal track history",
+        data: [],
+      });
+    }
+  },
+
+  async getHistryPlant(req, res) {
+    const { plantID, startDate, endDate } = req.body;
+    
+    let userId = "adachi03";
+    let institution = "Org3";
+
+    if (!plantID || !startDate || !endDate) {
+      return res
+        .status(400)
+        .json({ ok: false, message: "plantID, startDate, endDate 不能为空" });
+    }
+
+    try {
+      const historyData = await getHistryPlant(plantID, startDate, endDate, userId, institution);
+      res.json({
+        ok: true,
+        message: "获取植物历史数据成功",
+        data: historyData,
+      });
+    } catch (error) {
+      console.error("Error fetching plant history:", error);
+      res.status(500).json({
+        ok: false,
+        message: "Error fetching plant history",
+        data: [],
+      });
+    }
+  },
+
+  async getHistryLake(req, res) {
+    const { lakeID, startDate, endDate } = req.body;
+    
+    let userId = "adachi03";
+    let institution = "Org3";
+
+    if (!lakeID || !startDate || !endDate) {
+      return res
+        .status(400)
+        .json({ ok: false, message: "lakeID, startDate, endDate 不能为空" });
+    }
+
+    try {
+      const historyData = await getHistryLake(lakeID, startDate, endDate, userId, institution);
+      res.json({
+        ok: true,
+        message: "获取湖泊历史数据成功",
+        data: historyData,
+      });
+    } catch (error) {
+      console.error("Error fetching lake history:", error);
+      res.status(500).json({
+        ok: false,
+        message: "Error fetching lake history",
+        data: [],
+      });
+    }
+  },
 };

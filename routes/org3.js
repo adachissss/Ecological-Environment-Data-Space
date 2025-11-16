@@ -8,5 +8,7 @@ router.get("/getAllLakeRecords",org3Controller.getAllLakeRecords);
 router.get("/getAllPlantRecords",org3Controller.getAllPlantRecords);
 router.get("/getAllRecords",org3Controller.getAllRecords);
 router.get("/getAllWarningRecords",org3Controller.getAllWarningRecords);
-
+router.get("/getHistryAnimalTrack",org3Controller.getHistryAnimalTrack);
+router.get("/getHistryPlant",org3Controller.getHistryPlant);
+router.get("/getHistryLake",org3Controller.getHistryLake);
 module.exports = router;

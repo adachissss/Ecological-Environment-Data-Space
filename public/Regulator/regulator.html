@@ -13,6 +13,10 @@
     </script>
     <script type="text/javascript"
         src="https://webapi.amap.com/maps?v=2.0&key=458e74008f46d7a924451391635df5ca"></script>
+    <link href="https://cdn.jsdelivr.net/npm/bootstrap@5.1.0/dist/css/bootstrap.min.css" rel="stylesheet">
+    <script src="https://cdn.jsdelivr.net/npm/@popperjs/core@2.9.3/dist/umd/popper.min.js"></script>
+    <script src="https://cdn.jsdelivr.net/npm/bootstrap@5.1.0/dist/js/bootstrap.min.js"></script>
+</head>
 </head>
 
 <style>
@@ -189,6 +193,7 @@
         </div>
     </div>
 
+
     <script type="text/javascript">
         const centerLng = 106.386636; // 经度
         const centerLat = 29.835987; // 纬度
@@ -213,7 +218,7 @@
             icon: "https://webapi.amap.com/theme/v1.3/markers/n/mark_b.png"
         });
         marker.setMap(map);
-      
+
         // 获取数据并渲染
         fetch("http://localhost:5000/org3/getAllRecords")
             .then(response => response.json())
@@ -222,7 +227,6 @@
                     renderAnimalData(data.data.animals);
                     renderLakeData(data.data.lakes);
                     renderPlantData(data.data.plants);
-                    // 假设空气质量数据也存在，暂时为空
                     renderAirQualityData([]);
                 }
             })
