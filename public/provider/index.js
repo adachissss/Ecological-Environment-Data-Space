@@ -64,26 +64,15 @@ async function loadSummary() {
       // 更新统计卡片
       summary.forEach((item) => {
         const totalCount = item.total_count || 0;
-        const pendingCount = item.pending_count || 0;
-        const approvedCount = item.approved_count || 0;
-        const rejectedCount = item.rejected_count || 0;
 
         if (item.asset_type === "animal_track") {
           document.getElementById("animal-count").textContent = totalCount;
-          document.getElementById("animal-pending").textContent = pendingCount;
-          document.getElementById("animal-approved").textContent = approvedCount;
         } else if (item.asset_type === "lake") {
           document.getElementById("lake-count").textContent = totalCount;
-          document.getElementById("lake-pending").textContent = pendingCount;
-          document.getElementById("lake-approved").textContent = approvedCount;
         } else if (item.asset_type === "air_quality") {
           document.getElementById("air-count").textContent = totalCount;
-          document.getElementById("air-pending").textContent = pendingCount;
-          document.getElementById("air-approved").textContent = approvedCount;
         } else if (item.asset_type === "plant") {
           document.getElementById("plant-count").textContent = totalCount;
-          document.getElementById("plant-pending").textContent = pendingCount;
-          document.getElementById("plant-approved").textContent = approvedCount;
         }
       });
     }
@@ -178,34 +167,21 @@ async function loadAssets(type) {
 
 // 应用筛选
 function applyFilters() {
-  const statusFilter = document.getElementById("filter-status").value;
-  const chainFilter = document.getElementById("filter-chain").value;
   const searchText = document.getElementById("search-input").value.toLowerCase();
 
   filteredData = allAssetsData.filter((asset) => {
-    // 审核状态筛选
-    if (statusFilter !== "all" && asset.audit_status != statusFilter) {
-      return false;
-    }
-
-    // 上链状态筛选
-    if (chainFilter === "chained" && !asset.tx_id) {
-      return false;
-    }
-    if (chainFilter === "unchained" && asset.tx_id) {
-      return false;
-    }
-
     // 搜索筛选
     if (searchText) {
       const searchFields = [
-        asset.asset_id,
-        asset.animal_id,
-        asset.lake_id,
-        asset.station_id,
-        asset.plant_id,
-        asset.name,
+        asset.id,
+        asset.animalID,
+        asset.lakeID,
+        asset.plantID,
+        asset.animalName,
+        asset.lakeName,
+        asset.plantName,
         asset.species,
+        asset.status,
       ]
         .filter((f) => f)
         .map((f) => f.toString().toLowerCase());
@@ -223,8 +199,6 @@ function applyFilters() {
 
 // 重置筛选
 function resetFilters() {
-  document.getElementById("filter-status").value = "all";
-  document.getElementById("filter-chain").value = "all";
   document.getElementById("search-input").value = "";
   filteredData = allAssetsData;
   renderTable(currentTab, filteredData);
@@ -272,15 +246,11 @@ function renderAnimalTable(data) {
     <table>
       <thead>
         <tr>
-          <th>资产ID</th>
+          <th>ID</th>
           <th>动物ID</th>
-          <th>纬度</th>
-          <th>经度</th>
+          <th>动物名称</th>
+          <th>物种</th>
           <th>状态</th>
-          <th>审核状态</th>
-          <th>上链状态</th>
-          <th>记录时间</th>
-          <th>操作</th>
         </tr>
       </thead>
       <tbody>
@@ -288,15 +258,11 @@ function renderAnimalTable(data) {
           .map(
             (item) => `
           <tr>
-            <td><small>${item.asset_id}</small></td>
-            <td><strong>${item.animal_id}</strong></td>
-            <td>${item.latitude}</td>
-            <td>${item.longitude}</td>
+            <td><small>${item.id}</small></td>
+            <td><strong>${item.animalID}</strong></td>
+            <td>${item.animalName || '-'}</td>
+            <td>${item.species || '-'}</td>
             <td><span class="status-badge status-${item.status}">${item.status}</span></td>
-            <td>${renderAuditBadge(item.audit_status)}</td>
-            <td>${renderChainBadge(item.tx_id)}</td>
-            <td>${formatDate(item.timestamp)}</td>
-            <td class="action-cell">${renderActionButtons(item, 'animal')}</td>
           </tr>
         `
           )
@@ -312,15 +278,10 @@ function renderLakeTable(data) {
     <table>
       <thead>
         <tr>
-          <th>资产ID</th>
+          <th>ID</th>
           <th>湖泊ID</th>
           <th>湖泊名称</th>
-          <th>水质</th>
-          <th>水温(℃)</th>
-          <th>审核状态</th>
-          <th>上链状态</th>
-          <th>记录时间</th>
-          <th>操作</th>
+          <th>状态</th>
         </tr>
       </thead>
       <tbody>
@@ -328,15 +289,10 @@ function renderLakeTable(data) {
           .map(
             (item) => `
           <tr>
-            <td><small>${item.asset_id}</small></td>
-            <td><strong>${item.lake_id}</strong></td>
-            <td>${item.name}</td>
-            <td><span class="status-badge status-normal">${item.water_quality}</span></td>
-            <td>${item.temperature}°C</td>
-            <td>${renderAuditBadge(item.audit_status)}</td>
-            <td>${renderChainBadge(item.tx_id)}</td>
-            <td>${formatDate(item.timestamp)}</td>
-            <td class="action-cell">${renderActionButtons(item, 'lake')}</td>
+            <td><small>${item.id}</small></td>
+            <td><strong>${item.lakeID}</strong></td>
+            <td>${item.lakeName || '-'}</td>
+            <td><span class="status-badge status-${item.status}">${item.status}</span></td>
           </tr>
         `
           )
@@ -347,20 +303,16 @@ function renderLakeTable(data) {
 }
 
 // 渲染空气质量表格
+// 渲染空气质量表格
 function renderAirTable(data) {
   return `
     <table>
       <thead>
         <tr>
-          <th>资产ID</th>
+          <th>ID</th>
           <th>监测站ID</th>
-          <th>PM2.5</th>
-          <th>PM10</th>
+          <th>监测站名称</th>
           <th>状态</th>
-          <th>审核状态</th>
-          <th>上链状态</th>
-          <th>记录时间</th>
-          <th>操作</th>
         </tr>
       </thead>
       <tbody>
@@ -368,15 +320,10 @@ function renderAirTable(data) {
           .map(
             (item) => `
           <tr>
-            <td><small>${item.asset_id}</small></td>
-            <td><strong>${item.station_id}</strong></td>
-            <td>${item.pm25} μg/m³</td>
-            <td>${item.pm10} μg/m³</td>
+            <td><small>${item.id}</small></td>
+            <td><strong>${item.airID}</strong></td>
+            <td>${item.airName || '-'}</td>
             <td><span class="status-badge status-${item.status}">${item.status}</span></td>
-            <td>${renderAuditBadge(item.audit_status)}</td>
-            <td>${renderChainBadge(item.tx_id)}</td>
-            <td>${formatDate(item.timestamp)}</td>
-            <td class="action-cell">${renderActionButtons(item, 'air')}</td>
           </tr>
         `
           )
@@ -392,15 +339,11 @@ function renderPlantTable(data) {
     <table>
       <thead>
         <tr>
-          <th>资产ID</th>
+          <th>ID</th>
           <th>植物ID</th>
-          <th>种类</th>
-          <th>生长状态</th>
-          <th>生长阶段</th>
-          <th>审核状态</th>
-          <th>上链状态</th>
-          <th>记录时间</th>
-          <th>操作</th>
+          <th>植物名称</th>
+          <th>物种</th>
+          <th>状态</th>
         </tr>
       </thead>
       <tbody>
@@ -408,15 +351,11 @@ function renderPlantTable(data) {
           .map(
             (item) => `
           <tr>
-            <td><small>${item.asset_id}</small></td>
-            <td><strong>${item.plant_id}</strong></td>
-            <td>${item.species}</td>
-            <td><span class="status-badge status-${item.growth_status}">${item.growth_status}</span></td>
-            <td>${item.growth_stage}</td>
-            <td>${renderAuditBadge(item.audit_status)}</td>
-            <td>${renderChainBadge(item.tx_id)}</td>
-            <td>${formatDate(item.timestamp)}</td>
-            <td class="action-cell">${renderActionButtons(item, 'plant')}</td>
+            <td><small>${item.id}</small></td>
+            <td><strong>${item.plantID}</strong></td>
+            <td>${item.plantName || '-'}</td>
+            <td>${item.species || '-'}</td>
+            <td><span class="status-badge status-${item.status}">${item.status}</span></td>
           </tr>
         `
           )
@@ -446,128 +385,6 @@ function renderChainBadge(txId) {
 }
 
 // 渲染操作按钮
-function renderActionButtons(asset, type) {
-  const canEdit = asset.audit_status == 0; // 待审核可编辑
-  const canChain = asset.audit_status == 1 && !asset.tx_id; // 已通过且未上链
-
-  let buttons = '';
-
-  if (canEdit) {
-    buttons += `<button class="btn-action btn-edit" onclick="editAsset('${asset.asset_id}')">编辑</button>`;
-  } else {
-    buttons += `<button class="btn-action btn-view" onclick="viewAsset('${asset.asset_id}')">查看</button>`;
-  }
-
-  if (canChain) {
-    buttons += `<button class="btn-action btn-chain" onclick="uploadToChainById('${asset.asset_id}')">上链</button>`;
-  }
-
-  return buttons;
-}
-
-// 编辑资产
-function editAsset(assetId) {
-  const asset = allAssetsData.find(a => a.asset_id === assetId);
-  if (!asset) {
-    alert("资产不存在");
-    return;
-  }
-  openEditModal(asset);
-}
-
-// 查看资产详情
-function viewAsset(assetId) {
-  const asset = allAssetsData.find(a => a.asset_id === assetId);
-  if (!asset) {
-    alert("资产不存在");
-    return;
-  }
-  openViewModal(asset);
-}
-
-// 上链操作（从表格按钮直接调用，通过asset_id查找）
-async function uploadToChainById(assetId) {
-  const asset = allAssetsData.find(a => a.asset_id === assetId);
-  if (!asset) {
-    alert('无法获取资产信息');
-    return;
-  }
-  await uploadToChain(asset);
-}
-
-// 上链操作（接收asset对象）
-async function uploadToChain(asset) {
-  if (!asset) {
-    alert('无法获取资产信息');
-    return;
-  }
-
-  // 检查审核状态
-  if (asset.audit_status !== 1) {
-    alert('只有已通过审核的资产才能上链');
-    return;
-  }
-
-  // 检查是否已上链
-  if (asset.tx_id) {
-    alert('该资产已上链，交易ID: ' + asset.tx_id);
-    return;
-  }
-
-  const assetIdDisplay = asset.animal_id || 
-                         asset.lake_id || 
-                         asset.station_id || 
-                         asset.plant_id || 
-                         asset.id;
-
-  if (!confirm(`确定要将资产 ${assetIdDisplay} 上传到区块链吗？`)) {
-    return;
-  }
-
-  try {
-    // 根据资产类型确定API路径
-    let chainPath = '';
-    if (asset.asset_type === 'animal_track') {
-      chainPath = '/chain/animal-track';
-    } else if (asset.asset_type === 'lake') {
-      chainPath = '/chain/lake';
-    } else if (asset.asset_type === 'air_quality') {
-      chainPath = '/chain/air-quality';
-    } else if (asset.asset_type === 'plant') {
-      chainPath = '/chain/plant';
-    } else {
-      alert('未知的资产类型: ' + asset.asset_type);
-      return;
-    }
-
-    const response = await fetch(`${API_BASE_URL}${chainPath}`, {
-      method: 'POST',
-      headers: {
-        'Content-Type': 'application/json',
-        'Authorization': `Bearer ${getToken()}`
-      },
-      body: JSON.stringify({
-        id: asset.id
-      })
-    });
-
-    const result = await response.json();
-
-    if (result.success) {
-      alert(`上链成功！\n资产ID: ${result.data.assetID}\n交易ID: ${result.data.txID}`);
-      
-      // 重新加载数据
-      await loadAssets(currentTab);
-    } else {
-      alert('上链失败: ' + result.message);
-    }
-
-  } catch (error) {
-    console.error('上链失败:', error);
-    alert('上链失败: ' + error.message);
-  }
-}
-
 // ====================
 // 创建资产模态窗口相关函数
 // ====================
@@ -600,311 +417,410 @@ function selectAssetType(type) {
 }
 
 function getCreateFormFields(type) {
-  const baseFields = `
-    <div class="form-group">
-      <label>业务ID <span style="color:red;">*</span></label>
-      <input type="text" id="create-business-id" required placeholder="请输入业务编号">
-    </div>
-  `;
-
   switch(type) {
     case 'animal':
-      return baseFields + `
+      return `
+        <h3 style="color:#667eea;margin-bottom:15px;">元数据（保存到数据库）</h3>
         <div class="form-grid">
           <div class="form-group">
-            <label>动物ID <span style="color:red;">*</span></label>
-            <input type="text" id="create-animal-id" required>
+            <label>动物ID <span class="required">*</span></label>
+            <input type="text" id="create-animal-id" required placeholder="如: A001">
+            <small style="color:#999;">业务编号，用于标识该动物</small>
           </div>
           <div class="form-group">
-            <label>经度 <span style="color:red;">*</span></label>
-            <input type="number" step="any" id="create-longitude" required>
+            <label>动物名称 <span class="required">*</span></label>
+            <input type="text" id="create-animal-name" required placeholder="如: 东北虎">
           </div>
           <div class="form-group">
-            <label>纬度 <span style="color:red;">*</span></label>
-            <input type="number" step="any" id="create-latitude" required>
-          </div>
-          <div class="form-group">
-            <label>海拔(m)</label>
-            <input type="number" step="any" id="create-altitude">
-          </div>
-          <div class="form-group">
-            <label>状态</label>
-            <input type="text" id="create-status" value="正常">
-          </div>
-          <div class="form-group">
-            <label>环境温度(℃)</label>
-            <input type="number" step="any" id="create-temperature">
+            <label>物种 <span class="required">*</span></label>
+            <input type="text" id="create-species" required placeholder="如: 虎">
           </div>
         </div>
-        <div class="form-group">
-          <label>记录时间 <span style="color:red;">*</span></label>
-          <input type="datetime-local" id="create-timestamp" required>
-        </div>
-        <div class="form-group">
-          <label>备注</label>
-          <textarea id="create-notes" rows="3"></textarea>
+        
+        <h3 style="color:#667eea;margin:25px 0 15px;">详细数据（上传到区块链）</h3>
+        <div class="form-grid">
+          <div class="form-group">
+            <label>纬度 <span class="required">*</span></label>
+            <input type="number" step="any" id="create-latitude" required placeholder="如: 45.756">
+          </div>
+          <div class="form-group">
+            <label>经度 <span class="required">*</span></label>
+            <input type="number" step="any" id="create-longitude" required placeholder="如: 126.642">
+          </div>
         </div>
       `;
     
     case 'lake':
-      return baseFields + `
+      return `
+        <h3 style="color:#667eea;margin-bottom:15px;">元数据（保存到数据库）</h3>
         <div class="form-grid">
           <div class="form-group">
-            <label>湖泊ID <span style="color:red;">*</span></label>
-            <input type="text" id="create-lake-id" required>
+            <label>湖泊ID <span class="required">*</span></label>
+            <input type="text" id="create-lake-id" required placeholder="如: L001">
           </div>
           <div class="form-group">
-            <label>湖泊名称 <span style="color:red;">*</span></label>
-            <input type="text" id="create-name" required>
-          </div>
-          <div class="form-group">
-            <label>水质 <span style="color:red;">*</span></label>
-            <input type="text" id="create-water-quality" required>
-          </div>
-          <div class="form-group">
-            <label>水温(℃)</label>
-            <input type="number" step="any" id="create-temperature">
-          </div>
-          <div class="form-group">
-            <label>pH值</label>
-            <input type="number" step="any" id="create-ph">
-          </div>
-          <div class="form-group">
-            <label>溶解氧(mg/L)</label>
-            <input type="number" step="any" id="create-dissolved-oxygen">
+            <label>湖泊名称 <span class="required">*</span></label>
+            <input type="text" id="create-lake-name" required placeholder="如: 洞庭湖">
           </div>
         </div>
-        <div class="form-group">
-          <label>记录时间 <span style="color:red;">*</span></label>
-          <input type="datetime-local" id="create-timestamp" required>
-        </div>
-        <div class="form-group">
-          <label>备注</label>
-          <textarea id="create-notes" rows="3"></textarea>
+        
+        <h3 style="color:#667eea;margin:25px 0 15px;">详细数据（上传到区块链）</h3>
+        <div class="form-grid">
+          <div class="form-group">
+            <label>水质 <span class="required">*</span></label>
+            <input type="text" id="create-water-quality" required placeholder="如: 良好">
+          </div>
+          <div class="form-group">
+            <label>水温(℃) <span class="required">*</span></label>
+            <input type="number" step="any" id="create-temperature" required>
+          </div>
+          <div class="form-group">
+            <label>深度(m) <span class="required">*</span></label>
+            <input type="number" step="any" id="create-depth" required>
+          </div>
+          <div class="form-group">
+            <label>污染物水平 <span class="required">*</span></label>
+            <input type="text" id="create-pollutant-level" required placeholder="如: 低">
+          </div>
+          <div class="form-group">
+            <label>水位(m) <span class="required">*</span></label>
+            <input type="number" step="any" id="create-water-level" required>
+          </div>
+          <div class="form-group">
+            <label>纬度 <span class="required">*</span></label>
+            <input type="number" step="any" id="create-latitude" required>
+          </div>
+          <div class="form-group">
+            <label>经度 <span class="required">*</span></label>
+            <input type="number" step="any" id="create-longitude" required>
+          </div>
         </div>
       `;
     
     case 'air':
-      return baseFields + `
+      return `
+        <h3 style="color:#667eea;margin-bottom:15px;">元数据（保存到数据库）</h3>
         <div class="form-grid">
           <div class="form-group">
-            <label>监测站ID <span style="color:red;">*</span></label>
-            <input type="text" id="create-station-id" required>
+            <label>监测站ID <span class="required">*</span></label>
+            <input type="text" id="create-air-id" required placeholder="如: AIR001">
+            <small style="color:#999;">业务编号，用于标识该监测站</small>
           </div>
           <div class="form-group">
-            <label>PM2.5 (μg/m³) <span style="color:red;">*</span></label>
+            <label>监测站名称 <span class="required">*</span></label>
+            <input type="text" id="create-air-name" required placeholder="如: 北京朝阳站">
+          </div>
+        </div>
+        
+        <h3 style="color:#667eea;margin:25px 0 15px;">详细数据（上传到区块链）</h3>
+        <div class="form-grid">
+          <div class="form-group">
+            <label>纬度 <span class="required">*</span></label>
+            <input type="number" step="any" id="create-latitude" required placeholder="如: 39.904">
+          </div>
+          <div class="form-group">
+            <label>经度 <span class="required">*</span></label>
+            <input type="number" step="any" id="create-longitude" required placeholder="如: 116.407">
+          </div>
+          <div class="form-group">
+            <label>PM2.5 (μg/m³) <span class="required">*</span></label>
             <input type="number" step="any" id="create-pm25" required>
           </div>
           <div class="form-group">
-            <label>PM10 (μg/m³) <span style="color:red;">*</span></label>
+            <label>PM10 (μg/m³) <span class="required">*</span></label>
             <input type="number" step="any" id="create-pm10" required>
           </div>
           <div class="form-group">
-            <label>SO2 (μg/m³)</label>
-            <input type="number" step="any" id="create-so2">
+            <label>CO2 (ppm)</label>
+            <input type="number" step="any" id="create-co2" placeholder="二氧化碳浓度">
           </div>
           <div class="form-group">
-            <label>NO2 (μg/m³)</label>
-            <input type="number" step="any" id="create-no2">
+            <label>温度 (℃)</label>
+            <input type="number" step="any" id="create-temperature" placeholder="环境温度">
           </div>
           <div class="form-group">
-            <label>CO (mg/m³)</label>
-            <input type="number" step="any" id="create-co">
+            <label>湿度 (%)</label>
+            <input type="number" step="any" id="create-humidity" placeholder="相对湿度">
           </div>
-          <div class="form-group">
-            <label>O3 (μg/m³)</label>
-            <input type="number" step="any" id="create-o3">
-          </div>
-          <div class="form-group">
-            <label>状态</label>
-            <input type="text" id="create-status" value="正常">
-          </div>
-        </div>
-        <div class="form-group">
-          <label>记录时间 <span style="color:red;">*</span></label>
-          <input type="datetime-local" id="create-timestamp" required>
-        </div>
-        <div class="form-group">
-          <label>备注</label>
-          <textarea id="create-notes" rows="3"></textarea>
         </div>
       `;
     
     case 'plant':
-      return baseFields + `
+      return `
+        <h3 style="color:#667eea;margin-bottom:15px;">元数据（保存到数据库）</h3>
         <div class="form-grid">
           <div class="form-group">
-            <label>植物ID <span style="color:red;">*</span></label>
-            <input type="text" id="create-plant-id" required>
+            <label>植物ID <span class="required">*</span></label>
+            <input type="text" id="create-plant-id" required placeholder="如: P001">
           </div>
           <div class="form-group">
-            <label>种类 <span style="color:red;">*</span></label>
-            <input type="text" id="create-species" required>
+            <label>植物名称 <span class="required">*</span></label>
+            <input type="text" id="create-plant-name" required placeholder="如: 红松">
           </div>
           <div class="form-group">
-            <label>生长状态 <span style="color:red;">*</span></label>
-            <input type="text" id="create-growth-status" required>
+            <label>物种 <span class="required">*</span></label>
+            <input type="text" id="create-species" required placeholder="如: 松科">
+          </div>
+        </div>
+        
+        <h3 style="color:#667eea;margin:25px 0 15px;">详细数据（上传到区块链）</h3>
+        <div class="form-grid">
+          <div class="form-group">
+            <label>生长状态 <span class="required">*</span></label>
+            <input type="text" id="create-growth-status" required placeholder="如: healthy">
           </div>
           <div class="form-group">
-            <label>生长阶段</label>
-            <input type="text" id="create-growth-stage">
+            <label>纬度 <span class="required">*</span></label>
+            <input type="number" step="any" id="create-latitude" required>
           </div>
           <div class="form-group">
-            <label>高度(cm)</label>
-            <input type="number" step="any" id="create-height">
+            <label>经度 <span class="required">*</span></label>
+            <input type="number" step="any" id="create-longitude" required>
           </div>
           <div class="form-group">
-            <label>叶片数量</label>
-            <input type="number" id="create-leaf-count">
+            <label>生长阶段 <span class="required">*</span></label>
+            <input type="text" id="create-growth-stage" required placeholder="如: 成熟期">
           </div>
         </div>
         <div class="form-group">
-          <label>记录时间 <span style="color:red;">*</span></label>
-          <input type="datetime-local" id="create-timestamp" required>
-        </div>
-        <div class="form-group">
-          <label>备注</label>
-          <textarea id="create-notes" rows="3"></textarea>
+          <label>环境条件 (JSON)</label>
+          <textarea id="create-environment-conditions" rows="3" placeholder='{"temperature":25,"humidity":60}'></textarea>
         </div>
       `;
+    
+    default:
+      return '<p>请选择资产类型</p>';
   }
 }
 
 async function submitCreate() {
   const messageEl = document.getElementById('create-message');
+  messageEl.className = '';
   messageEl.textContent = '';
+  messageEl.style.display = 'none';
   
   if (!selectedCreateType) {
-    messageEl.className = 'message error';
+    messageEl.className = 'message error show';
     messageEl.textContent = '请选择资产类型';
+    messageEl.style.display = 'block';
     return;
   }
 
   // 收集表单数据
-  const data = collectCreateFormData(selectedCreateType);
-  if (!data) {
-    messageEl.className = 'message error';
+  const formData = collectCreateFormData(selectedCreateType);
+  if (!formData) {
+    messageEl.className = 'message error show';
     messageEl.textContent = '请填写所有必填字段';
+    messageEl.style.display = 'block';
     return;
   }
 
   try {
-    const endpoints = {
-      'animal': 'animal-tracks',
-      'lake': 'lakes',
-      'air': 'air-quality',
-      'plant': 'plants'
+    messageEl.className = 'message show';
+    messageEl.textContent = '正在检查元数据...';
+    messageEl.style.display = 'block';
+    messageEl.style.background = '#d1ecf1';
+    messageEl.style.color = '#0c5460';
+
+    // 第一步：尝试创建元数据（如果已存在则跳过）
+    const metadataEndpoints = {
+      'animal': '/org1/metadata/animal',
+      'lake': '/org1/metadata/lake',
+      'plant': '/org1/metadata/plant',
+      'air': '/org1/metadata/air'
     };
 
-    const response = await fetch(`${API_BASE_URL}/org1/assets/${endpoints[selectedCreateType]}`, {
+    const metadataResponse = await fetch(`${API_BASE_URL}${metadataEndpoints[selectedCreateType]}`, {
       method: 'POST',
       headers: {
         'Content-Type': 'application/json',
         Authorization: `Bearer ${getToken()}`
       },
-      body: JSON.stringify(data)
+      body: JSON.stringify(formData.metadata)
     });
 
-    const result = await response.json();
+    const metadataResult = await metadataResponse.json();
 
-    if (response.ok && result.success) {
-      messageEl.className = 'message success';
-      messageEl.textContent = '资产创建成功！';
+    // 如果元数据已存在（409），继续上链；如果是其他错误，则抛出
+    if (!metadataResponse.ok && metadataResponse.status !== 409) {
+      throw new Error(metadataResult.message || '元数据创建失败');
+    }
+
+    if (metadataResponse.status === 409) {
+      messageEl.textContent = '元数据已存在，正在上传到区块链...';
+    } else {
+      messageEl.textContent = '元数据创建成功，正在上传到区块链...';
+    }
+
+    // 第二步：上链
+    const chainEndpoints = {
+      'animal': '/org1/chain/animal-track',
+      'lake': '/org1/chain/lake',
+      'plant': '/org1/chain/plant',
+      'air': '/org1/chain/air-quality'
+    };
+
+    const chainResponse = await fetch(`${API_BASE_URL}${chainEndpoints[selectedCreateType]}`, {
+      method: 'POST',
+      headers: {
+        'Content-Type': 'application/json',
+        Authorization: `Bearer ${getToken()}`
+      },
+      body: JSON.stringify(formData.chainData)
+    });
+
+    const chainResult = await chainResponse.json();
+
+    if (chainResponse.ok && chainResult.success) {
+      messageEl.className = 'message success show';
+      messageEl.textContent = '创建成功！元数据已保存，详细数据已上链';
+      messageEl.style.display = 'block';
       
       setTimeout(() => {
         closeCreateModal();
         loadSummary();
         loadAssets(currentTab);
-      }, 1500);
+      }, 2000);
     } else {
-      messageEl.className = 'message error';
-      messageEl.textContent = result.message || '创建失败';
+      throw new Error(chainResult.message || '上链失败');
     }
   } catch (error) {
     console.error('创建资产失败:', error);
-    messageEl.className = 'message error';
-    messageEl.textContent = '网络错误，请稍后重试';
+    messageEl.className = 'message error show';
+    messageEl.textContent = error.message || '创建失败，请稍后重试';
+    messageEl.style.display = 'block';
   }
 }
 
 function collectCreateFormData(type) {
-  const businessId = document.getElementById('create-business-id')?.value;
-  const timestamp = document.getElementById('create-timestamp')?.value;
-  const notes = document.getElementById('create-notes')?.value || '';
+  try {
+    switch(type) {
+      case 'animal':
+        const animalID = document.getElementById('create-animal-id')?.value;
+        const animalName = document.getElementById('create-animal-name')?.value;
+        const species = document.getElementById('create-species')?.value;
+        const latitude = document.getElementById('create-latitude')?.value;
+        const longitude = document.getElementById('create-longitude')?.value;
 
-  if (!businessId || !timestamp) return null;
+        if (!animalID || !animalName || !species || !latitude || !longitude) {
+          return null;
+        }
 
-  const baseData = { businessId, timestamp, notes };
+        return {
+          metadata: {
+            animalID,
+            animalName,
+            species
+          },
+          chainData: {
+            animalId: animalID,
+            latitude: parseFloat(latitude),
+            longitude: parseFloat(longitude)
+          }
+        };
 
-  switch(type) {
-    case 'animal':
-      const animalId = document.getElementById('create-animal-id')?.value;
-      const longitude = document.getElementById('create-longitude')?.value;
-      const latitude = document.getElementById('create-latitude')?.value;
-      if (!animalId || !longitude || !latitude) return null;
-      
-      return {
-        ...baseData,
-        animalId,
-        longitude: parseFloat(longitude),
-        latitude: parseFloat(latitude),
-        altitude: parseFloat(document.getElementById('create-altitude')?.value || 0),
-        status: document.getElementById('create-status')?.value || '正常',
-        temperature: parseFloat(document.getElementById('create-temperature')?.value || 0)
-      };
+      case 'lake':
+        const lakeID = document.getElementById('create-lake-id')?.value;
+        const lakeName = document.getElementById('create-lake-name')?.value;
+        const waterQuality = document.getElementById('create-water-quality')?.value;
+        const temperature = document.getElementById('create-temperature')?.value;
+        const depth = document.getElementById('create-depth')?.value;
+        const pollutantLevel = document.getElementById('create-pollutant-level')?.value;
+        const waterLevel = document.getElementById('create-water-level')?.value;
+        const lakeLat = document.getElementById('create-latitude')?.value;
+        const lakeLng = document.getElementById('create-longitude')?.value;
 
-    case 'lake':
-      const lakeId = document.getElementById('create-lake-id')?.value;
-      const name = document.getElementById('create-name')?.value;
-      const waterQuality = document.getElementById('create-water-quality')?.value;
-      if (!lakeId || !name || !waterQuality) return null;
-      
-      return {
-        ...baseData,
-        lakeId,
-        name,
-        waterQuality,
-        temperature: parseFloat(document.getElementById('create-temperature')?.value || 0),
-        ph: parseFloat(document.getElementById('create-ph')?.value || 0),
-        dissolvedOxygen: parseFloat(document.getElementById('create-dissolved-oxygen')?.value || 0)
-      };
+        if (!lakeID || !lakeName || !waterQuality || !temperature || !depth || !pollutantLevel || !waterLevel || !lakeLat || !lakeLng) {
+          return null;
+        }
 
-    case 'air':
-      const stationId = document.getElementById('create-station-id')?.value;
-      const pm25 = document.getElementById('create-pm25')?.value;
-      const pm10 = document.getElementById('create-pm10')?.value;
-      if (!stationId || !pm25 || !pm10) return null;
-      
-      return {
-        ...baseData,
-        stationId,
-        pm25: parseFloat(pm25),
-        pm10: parseFloat(pm10),
-        so2: parseFloat(document.getElementById('create-so2')?.value || 0),
-        no2: parseFloat(document.getElementById('create-no2')?.value || 0),
-        co: parseFloat(document.getElementById('create-co')?.value || 0),
-        o3: parseFloat(document.getElementById('create-o3')?.value || 0),
-        status: document.getElementById('create-status')?.value || '正常'
-      };
+        return {
+          metadata: {
+            lakeID,
+            lakeName
+          },
+          chainData: {
+            lakeId: lakeID,
+            name: lakeName,
+            waterQuality,
+            temperature: parseFloat(temperature),
+            depth: parseFloat(depth),
+            pollutantLevel,
+            waterLevel: parseFloat(waterLevel),
+            latitude: parseFloat(lakeLat),
+            longitude: parseFloat(lakeLng)
+          }
+        };
 
-    case 'plant':
-      const plantId = document.getElementById('create-plant-id')?.value;
-      const species = document.getElementById('create-species')?.value;
-      const growthStatus = document.getElementById('create-growth-status')?.value;
-      if (!plantId || !species || !growthStatus) return null;
-      
-      return {
-        ...baseData,
-        plantId,
-        species,
-        growthStatus,
-        growthStage: document.getElementById('create-growth-stage')?.value || '',
-        height: parseFloat(document.getElementById('create-height')?.value || 0),
-        leafCount: parseInt(document.getElementById('create-leaf-count')?.value || 0)
-      };
+      case 'plant':
+        const plantID = document.getElementById('create-plant-id')?.value;
+        const plantName = document.getElementById('create-plant-name')?.value;
+        const plantSpecies = document.getElementById('create-species')?.value;
+        const growthStatus = document.getElementById('create-growth-status')?.value;
+        const plantLat = document.getElementById('create-latitude')?.value;
+        const plantLng = document.getElementById('create-longitude')?.value;
+        const growthStage = document.getElementById('create-growth-stage')?.value;
+        const envConditions = document.getElementById('create-environment-conditions')?.value || '{}';
 
-    default:
-      return null;
+        if (!plantID || !plantName || !plantSpecies || !growthStatus || !plantLat || !plantLng || !growthStage) {
+          return null;
+        }
+
+        return {
+          metadata: {
+            plantID,
+            plantName,
+            species: plantSpecies
+          },
+          chainData: {
+            plantId: plantID,
+            species: plantSpecies,
+            growthStatus,
+            latitude: parseFloat(plantLat),
+            longitude: parseFloat(plantLng),
+            growthStage,
+            environmentConditions: envConditions
+          }
+        };
+
+      case 'air':
+        const airID = document.getElementById('create-air-id')?.value;
+        const airName = document.getElementById('create-air-name')?.value;
+        const airLat = document.getElementById('create-latitude')?.value;
+        const airLng = document.getElementById('create-longitude')?.value;
+        const pm25 = document.getElementById('create-pm25')?.value;
+        const pm10 = document.getElementById('create-pm10')?.value;
+        const co2 = document.getElementById('create-co2')?.value;
+        const airTemp = document.getElementById('create-temperature')?.value;
+        const humidity = document.getElementById('create-humidity')?.value;
+
+        if (!airID || !airName || !airLat || !airLng || !pm25 || !pm10) {
+          return null;
+        }
+
+        return {
+          metadata: {
+            airID,
+            airName
+          },
+          chainData: {
+            airId: airID,
+            latitude: parseFloat(airLat),
+            longitude: parseFloat(airLng),
+            pm25: parseFloat(pm25),
+            pm10: parseFloat(pm10),
+            co2: co2 ? parseFloat(co2) : 0,
+            temperature: airTemp ? parseFloat(airTemp) : 0,
+            humidity: humidity ? parseFloat(humidity) : 0
+          }
+        };
+
+      default:
+        return null;
+    }
+  } catch (error) {
+    console.error('收集表单数据失败:', error);
+    return null;
   }
 }
 

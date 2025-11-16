@@ -6,37 +6,33 @@ const jwtController = require("../Utils/jwtController");
 // JWT 验证中间件
 const verifyToken = jwtController.verifyTokenMiddleware;
 
-// ============== 查询路由 ==============
-// 获取资产统计信息
+// ============== 统计路由 ==============
 router.get("/assets/summary", verifyToken, org1Controller.getAssetsSummary);
 
-// 获取所有资产（合并）
-router.get("/assets/all", verifyToken, org1Controller.getAllAssets);
+// ============== 元数据查询路由 ==============
+router.get("/assets/animal-tracks", verifyToken, org1Controller.getAnimals);
+router.get("/assets/lakes", verifyToken, org1Controller.getLakes);
+router.get("/assets/plants", verifyToken, org1Controller.getPlants);
+router.get("/assets/air-quality", verifyToken, org1Controller.getAirStations);
 
-// 获取动物轨迹数据
-router.get("/assets/animal-tracks", verifyToken, org1Controller.getAnimalTracks);
+// 兼容旧的端点名称
+router.get("/assets/animals", verifyToken, org1Controller.getAnimals);
 
-// 获取湖泊数据
-router.get("/assets/lakes", verifyToken, org1Controller.getLakeAssets);
+// ============== 链上数据查询路由 ==============
+router.get("/assets/animals/:animalId/tracks", verifyToken, org1Controller.getAnimalTracks);
+router.get("/assets/plants/:plantId/history", verifyToken, org1Controller.getPlantHistory);
+router.get("/assets/lakes/:lakeId/latest", verifyToken, org1Controller.getLatestLakeData);
 
-// 获取空气质量数据
-router.get("/assets/air-quality", verifyToken, org1Controller.getAirQualityAssets);
+// ============== 创建元数据路由 ==============
+router.post("/metadata/animal", verifyToken, org1Controller.createAnimalMetadata);
+router.post("/metadata/lake", verifyToken, org1Controller.createLakeMetadata);
+router.post("/metadata/plant", verifyToken, org1Controller.createPlantMetadata);
+router.post("/metadata/air", verifyToken, org1Controller.createAirMetadata);
 
-// 获取植物数据
-router.get("/assets/plants", verifyToken, org1Controller.getPlantAssets);
-
-// ============== 创建路由 ==============
-// 创建新资产（数据提供方上传）
-router.post("/assets/animal-tracks", verifyToken, org1Controller.createAnimalTrack);
-router.post("/assets/lakes", verifyToken, org1Controller.createLakeAsset);
-router.post("/assets/air-quality", verifyToken, org1Controller.createAirQualityAsset);
-router.post("/assets/plants", verifyToken, org1Controller.createPlantAsset);
-
-// ============== 更新路由 ==============
-// 更新资产（仅待审核状态可修改）
-router.put("/assets/animal-tracks/:assetId", verifyToken, org1Controller.updateAnimalTrack);
-router.put("/assets/lakes/:assetId", verifyToken, org1Controller.updateLakeAsset);
-router.put("/assets/air-quality/:assetId", verifyToken, org1Controller.updateAirQualityAsset);
-router.put("/assets/plants/:assetId", verifyToken, org1Controller.updatePlantAsset);
+// ============== 直接上链路由 ==============
+router.post("/chain/animal-track", verifyToken, org1Controller.createAnimalTrack);
+router.post("/chain/lake", verifyToken, org1Controller.createLakeData);
+router.post("/chain/plant", verifyToken, org1Controller.createPlantData);
+router.post("/chain/air-quality", verifyToken, org1Controller.createAirQualityData);
 
 module.exports = router;

@@ -724,39 +724,23 @@
       <div class="stats-grid">
         <div class="stat-card">
           <div class="icon">🐾</div>
-          <h3>动物轨迹记录</h3>
+          <h3>动物元数据</h3>
           <div class="number" id="animal-count">-</div>
-          <div class="audit-stats">
-            <span class="audit-stat-item pending">待审核: <strong id="animal-pending">0</strong></span>
-            <span class="audit-stat-item approved">已通过: <strong id="animal-approved">0</strong></span>
-          </div>
         </div>
         <div class="stat-card">
           <div class="icon">🌊</div>
-          <h3>湖泊监测数据</h3>
+          <h3>湖泊元数据</h3>
           <div class="number" id="lake-count">-</div>
-          <div class="audit-stats">
-            <span class="audit-stat-item pending">待审核: <strong id="lake-pending">0</strong></span>
-            <span class="audit-stat-item approved">已通过: <strong id="lake-approved">0</strong></span>
-          </div>
         </div>
         <div class="stat-card">
           <div class="icon">💨</div>
-          <h3>空气质量监测</h3>
+          <h3>空气质量元数据</h3>
           <div class="number" id="air-count">-</div>
-          <div class="audit-stats">
-            <span class="audit-stat-item pending">待审核: <strong id="air-pending">0</strong></span>
-            <span class="audit-stat-item approved">已通过: <strong id="air-approved">0</strong></span>
-          </div>
         </div>
         <div class="stat-card">
           <div class="icon">🌱</div>
-          <h3>植物生长监测</h3>
+          <h3>植物元数据</h3>
           <div class="number" id="plant-count">-</div>
-          <div class="audit-stats">
-            <span class="audit-stat-item pending">待审核: <strong id="plant-pending">0</strong></span>
-            <span class="audit-stat-item approved">已通过: <strong id="plant-approved">0</strong></span>
-          </div>
         </div>
       </div>
 
@@ -783,27 +767,10 @@
         <!-- 筛选搜索栏 -->
         <div class="filter-bar">
           <div class="filter-group">
-            <label>审核状态:</label>
-            <select id="filter-status" onchange="applyFilters()">
-              <option value="all">全部</option>
-              <option value="0">待审核</option>
-              <option value="1">已通过</option>
-              <option value="2">已驳回</option>
-            </select>
-          </div>
-          <div class="filter-group">
-            <label>上链状态:</label>
-            <select id="filter-chain" onchange="applyFilters()">
-              <option value="all">全部</option>
-              <option value="chained">已上链</option>
-              <option value="unchained">未上链</option>
-            </select>
-          </div>
-          <div class="filter-group">
             <label>搜索:</label>
-            <input type="search" id="search-input" placeholder="输入ID或名称搜索..." onkeyup="applyFilters()">
+            <input type="search" id="search-input" placeholder="输入ID、名称或物种搜索..." onkeyup="applyFilters()">
           </div>
-          <button class="btn-filter" onclick="resetFilters()">重置筛选</button>
+          <button class="btn-filter" onclick="resetFilters()">重置</button>
         </div>
 
         <!-- 表格容器 -->
@@ -873,24 +840,12 @@
           <!-- 资产信息区域 -->
           <div class="info-section">
             <div class="info-row">
-              <span class="info-label">资产ID:</span>
+              <span class="info-label">元数据ID:</span>
               <span class="info-value" id="info-asset-id">-</span>
             </div>
             <div class="info-row">
-              <span class="info-label">审核状态:</span>
-              <span class="info-value" id="info-audit-status">-</span>
-            </div>
-            <div class="info-row">
-              <span class="info-label">上链状态:</span>
-              <span class="info-value" id="info-chain-status">-</span>
-            </div>
-            <div class="info-row">
-              <span class="info-label">创建时间:</span>
-              <span class="info-value" id="info-created-at">-</span>
-            </div>
-            <div class="info-row" id="audit-comment-row" style="display:none;">
-              <span class="info-label">审核意见:</span>
-              <span class="info-value" id="info-audit-comment">-</span>
+              <span class="info-label">状态:</span>
+              <span class="info-value" id="info-status">-</span>
             </div>
           </div>
 
@@ -904,7 +859,6 @@
         <div class="modal-footer">
           <button type="button" class="btn-large btn-secondary" onclick="closeManageModal()">关闭</button>
           <button type="button" class="btn-large btn-primary" id="submitEditBtn" onclick="submitEdit()" style="display:none;">保存修改</button>
-          <button type="button" class="btn-large btn-primary" id="uploadChainBtn" onclick="confirmUploadChain()" style="display:none;">上传到区块链</button>
         </div>
       </div>
     </div>

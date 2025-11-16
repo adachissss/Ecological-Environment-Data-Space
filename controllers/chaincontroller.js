@@ -264,20 +264,15 @@ async function getCallerId(userId = "default-user", institution = "Org1") {
   return await invokeChaincode(userId, institution, "GetCallerId", []);
 }
 
-module.exports = {
-  uploadAnimalTrackToChain,
-  uploadLakeToChain,
-  uploadAirQualityToChain,
-  uploadPlantToChain,
-  uploadLargeAsset,
-
-  getLatestPlant,
-  getLatestLake,
-  getLatestAirQuality,
-
-  getHistryAnimalTrack,
-  getHistryPlant,
-  getHistryLake,
-
-  getCallerId,
-};
+module.exports.uploadAnimalTrackToChain = uploadAnimalTrackToChain;
+module.exports.uploadLakeToChain = uploadLakeToChain;
+module.exports.uploadAirQualityToChain = uploadAirQualityToChain;
+module.exports.uploadPlantToChain = uploadPlantToChain;
+module.exports.uploadLargeAsset = uploadLargeAsset;
+module.exports.getLatestPlant = getLatestPlant;
+module.exports.getLatestLake = getLatestLake;
+module.exports.getLatestAirQuality = getLatestAirQuality;
+module.exports.getHistryAnimalTrack = getHistryAnimalTrack;
+module.exports.getHistryPlant = getHistryPlant;
+module.exports.getHistryLake = getHistryLake;
+module.exports.getCallerId = getCallerId;
