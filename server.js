@@ -24,7 +24,7 @@ app.use((req, res, next) => {
 
 app.use("/auth", authRoutes);
 app.use("/org1", org1Routes);
-// app.use("/chain", chainRoutes);chain接口暂时不开放
+app.use("/org3", org3Routes);
 
 //端口监听路由
 app.listen(PORT, "0.0.0.0", () => {

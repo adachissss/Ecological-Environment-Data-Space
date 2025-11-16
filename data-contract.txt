@@ -19,7 +19,16 @@ owner                 自动        提交者身份
 latitude/longitude    必填        位置
 status                可选        "默认 ""active"""
 
-湖泊数据（Lake Asset）
+传入格式
+{
+  "animalID": "A002",
+  "eventTime": "2025-11-14T19:32:33Z"
+  "latitude": 40.7128,
+  "longitude": -74.0060,
+}
+
+
+2.湖泊数据（Lake Asset）
 {
   "docType": "lakeAsset",
   "assetID": "LAKE-L001-1735708800000",
@@ -53,7 +62,26 @@ timestamp           自动      ISO8601 时间
 timestampMs         自动      毫秒时间戳
 txID                自动      交易ID
 
-空气质量（Air Quality）
+
+传入格式
+{
+  "lakeID": "L001",
+  "name": "Lake Tahoe",
+  "eventTime": "2025-11-14T19:32:33Z"
+  "waterQuality": "Clear",
+  "temperature": 18,
+  "depth": 50,
+  "pollutantLevel": "Low",
+  "waterLevel": 10,
+  "location": {
+    "latitude": 39.0968,
+    "longitude": -120.0324
+  },
+}
+
+
+
+3.空气质量（Air Quality）
 {
   "docType": "airQualityAsset",
   "assetID": "AIR-AQ001-1735712400000",
@@ -73,6 +101,7 @@ txID                自动      交易ID
   "txID": "tx12345",
   "owner": "user1"
 }
+
 assetID             自动    AIR-{stationID}-{timestampMs}
 stationID           必填    监测站唯一业务 ID
 location.latitude   必填    纬度
@@ -88,7 +117,24 @@ timestampMs         自动    毫秒时间戳
 txID                自动    交易 ID
 owner               自动    提交者身份
 
-植物状态（Plant Asset）
+传入格式
+{
+    "stationID": "AQ001",
+    "location": {
+      "latitude": 34.0522,
+      "longitude": -118.2437
+    },
+    "eventTime": "2025-11-14T19:32:33Z",
+    "pm25": 35,
+    "pm10": 50,
+    "co2": 400,
+    "temperature": 22,
+    "humidity": 65,
+    "status": "normal"
+}
+
+
+4.植物状态（Plant Asset）
 {
   "docType": "plantAsset",
   "assetID": "PLANT-P001-1735716000000",
@@ -119,3 +165,20 @@ environmentConditions.humidity    必填      环境湿度（%）
 timestamp                         自动      ISO8601 时间
 timestampMs                       自动      毫秒时间戳
 txID                              自动      交易 ID
+
+
+传入格式
+{
+    "plantID": "P001",
+    "species": "Oak",
+    "eventTime": "2025-11-14T19:32:33Z",
+    "growthStatus": "Healthy",
+    "growthStage": "Mature",
+    "latitude": 35.6895,
+    "longitude": 139.6917,
+    "environmentConditions": {
+      "temperature": 25,
+      "humidity": 60
+    },
+
+}
