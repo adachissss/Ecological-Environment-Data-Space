@@ -2,7 +2,7 @@ const express = require("express");
 const bodyParser = require("body-parser");
 const authRoutes = require("./routes/auth");
 const org1Routes = require("./routes/org1");
-const chainRoutes = require("./routes/chain");
+const org2Routes = require("./routes/org2");
 const org3Routes = require("./routes/org3");
 const cors = require("cors");
 require("dotenv").config();
@@ -24,7 +24,8 @@ app.use((req, res, next) => {
 
 app.use("/auth", authRoutes);
 app.use("/org1", org1Routes);
-// app.use("/chain", chainRoutes);chain接口暂时不开放
+app.use("/org2", org2Routes);
+// app.use("/org3", org3Routes); // Org3 功能待完善
 
 //端口监听路由
 app.listen(PORT, "0.0.0.0", () => {

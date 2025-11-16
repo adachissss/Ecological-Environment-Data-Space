@@ -1,0 +1,142 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>数据接收方 - 生态环境数据平台</title>
+  <link rel="stylesheet" href="style.css">
+</head>
+<body>
+  <div class="container">
+    <!-- 顶部导航栏 -->
+    <header class="header">
+      <div class="header-left">
+        <h1>🌍 生态环境数据平台</h1>
+        <span class="role-badge">数据接收方 (Org2)</span>
+      </div>
+      <div class="header-right">
+        <span class="user-info">👤 <span id="username">用户</span></span>
+        <button class="btn-logout" onclick="logout()">退出登录</button>
+      </div>
+    </header>
+
+    <!-- 统计卡片 -->
+    <div class="stats-container">
+      <div class="stat-card">
+        <div class="stat-icon">🐾</div>
+        <div class="stat-info">
+          <h3>动物轨迹</h3>
+          <p class="stat-number" id="animal-count">0</p>
+          <small>链上数据条数</small>
+        </div>
+      </div>
+      <div class="stat-card">
+        <div class="stat-icon">🏞️</div>
+        <div class="stat-info">
+          <h3>湖泊数据</h3>
+          <p class="stat-number" id="lake-count">0</p>
+          <small>链上数据条数</small>
+        </div>
+      </div>
+      <div class="stat-card">
+        <div class="stat-icon">🌫️</div>
+        <div class="stat-info">
+          <h3>空气质量</h3>
+          <p class="stat-number" id="air-count">0</p>
+          <small>链上数据条数</small>
+        </div>
+      </div>
+      <div class="stat-card">
+        <div class="stat-icon">🌱</div>
+        <div class="stat-info">
+          <h3>植物数据</h3>
+          <p class="stat-number" id="plant-count">0</p>
+          <small>链上数据条数</small>
+        </div>
+      </div>
+    </div>
+
+    <!-- 数据展示区域 -->
+    <div class="main-content">
+      <!-- 标签切换 -->
+      <div class="tabs">
+        <button class="tab-btn active" onclick="switchTab('animal')">🐾 动物轨迹</button>
+        <button class="tab-btn" onclick="switchTab('lake')">🏞️ 湖泊数据</button>
+        <button class="tab-btn" onclick="switchTab('air')">🌫️ 空气质量</button>
+        <button class="tab-btn" onclick="switchTab('plant')">🌱 植物数据</button>
+      </div>
+
+      <!-- 筛选工具栏 -->
+      <div class="filter-bar">
+        <div class="filter-group">
+          <label>搜索：</label>
+          <input type="text" id="search-input" placeholder="输入关键词搜索..." onkeyup="applyFilters()">
+        </div>
+        <div class="filter-group">
+          <label>时间范围：</label>
+          <select id="filter-time" onchange="applyFilters()">
+            <option value="all">全部</option>
+            <option value="today">今天</option>
+            <option value="week">最近7天</option>
+            <option value="month">最近30天</option>
+          </select>
+        </div>
+        <button class="btn-filter" onclick="resetFilters()">重置筛选</button>
+        <button class="btn-export" onclick="exportData()">📥 导出数据</button>
+      </div>
+
+      <!-- 数据表格 -->
+      <div class="table-container">
+        <div id="table-content">
+          <div class="loading">
+            <div class="spinner"></div>
+            <p>正在从区块链加载数据...</p>
+          </div>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <!-- 详情模态窗口 -->
+  <div id="detailModal" class="modal">
+    <div class="modal-content" style="max-width: 700px;">
+      <div class="modal-header">
+        <h2>📊 资产详情</h2>
+        <button class="modal-close" onclick="closeDetailModal()">&times;</button>
+      </div>
+      <div class="modal-body">
+        <div class="detail-section">
+          <h3>基本信息</h3>
+          <div class="info-grid">
+            <div class="info-row">
+              <span class="info-label">资产ID：</span>
+              <span class="info-value" id="detail-asset-id">-</span>
+            </div>
+            <div class="info-row">
+              <span class="info-label">交易ID：</span>
+              <span class="info-value" id="detail-tx-id" style="word-break: break-all; font-size: 0.9em;">-</span>
+            </div>
+            <div class="info-row">
+              <span class="info-label">所有者：</span>
+              <span class="info-value" id="detail-owner" style="word-break: break-all; font-size: 0.9em;">-</span>
+            </div>
+            <div class="info-row">
+              <span class="info-label">时间戳：</span>
+              <span class="info-value" id="detail-timestamp">-</span>
+            </div>
+          </div>
+        </div>
+        <div class="detail-section">
+          <h3>详细数据</h3>
+          <pre id="detail-content" style="background: #f5f5f5; padding: 15px; border-radius: 5px; overflow: auto; max-height: 400px;"></pre>
+        </div>
+      </div>
+      <div class="modal-footer">
+        <button class="btn-secondary" onclick="closeDetailModal()">关闭</button>
+      </div>
+    </div>
+  </div>
+
+  <script src="index.js"></script>
+</body>
+</html>

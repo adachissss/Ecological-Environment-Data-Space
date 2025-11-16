@@ -32,7 +32,7 @@ const login = async (req, res) => {
 
   try {
     const [rows] = await Pool.query(
-      "SELECT userId, userId, password ,callerId,institution FROM users WHERE userId = ?",
+      "SELECT id, userId, password, callerId, institution FROM users WHERE userId = ?",
       [userId]
     );
 
@@ -48,6 +48,7 @@ const login = async (req, res) => {
 
     // console.log(user);
     const token = jwtUtil.generateToken({
+      id: user.id,
       userId: user.userId,
       callerId: user.callerId,
       institution: user.institution,

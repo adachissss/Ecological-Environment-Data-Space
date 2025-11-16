@@ -11,12 +11,12 @@ const jwtUtil = {
    * @param {Object} payload
    * @returns token
    */
-  generateToken({ userId, callerId, institution }) {
-    if (!userId || !callerId || !institution) {
-      throw new Error("缺少必要字段: userId, callerId, institution");
+  generateToken({ id, userId, callerId, institution }) {
+    if (!id || !userId || !callerId || !institution) {
+      throw new Error("缺少必要字段: id, userId, callerId, institution");
     }
 
-    return jwt.sign({ userId, callerId, institution }, SECRET_KEY, {
+    return jwt.sign({ id, userId, callerId, institution }, SECRET_KEY, {
       expiresIn: EXPIRATION_TIME,
     });
   },
@@ -71,7 +71,7 @@ const jwtUtil = {
   /**
    * 从请求头中解析用户信息,请求头获取token+解析+校验
    * @param {object} req - Express 请求对象
-   * @returns {object} - { userId, callerId, institution }
+   * @returns {object} - { id, userId, callerId, institution }
    * @throws 错误直接抛出
    */
   parseUserFromToken(req) {
@@ -83,6 +83,7 @@ const jwtUtil = {
 
     const payload = jwtUtil.verifyToken(token); // 自动抛错
     return {
+      id: payload.id,
       userId: payload.userId,
       callerId: payload.callerId,
       institution: payload.institution,
@@ -109,6 +110,7 @@ const jwtUtil = {
       
       // 将用户信息附加到请求对象
       req.user = {
+        id: payload.id,
         userId: payload.userId,
         callerId: payload.callerId,
         institution: payload.institution,
