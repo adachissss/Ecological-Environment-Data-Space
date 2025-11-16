@@ -25,7 +25,7 @@ app.use((req, res, next) => {
 app.use("/auth", authRoutes);
 app.use("/org1", org1Routes);
 app.use("/org2", org2Routes);
-// app.use("/org3", org3Routes); // Org3 功能待完善
+app.use("/org3", org3Routes);
 
 //端口监听路由
 app.listen(PORT, "0.0.0.0", () => {

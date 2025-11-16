@@ -1,4 +1,6 @@
 const { connectToNetwork } = require("../gateway");
+//极致的业务,极致的职责分离
+
 /**
  * 通用调用链码函数
  */

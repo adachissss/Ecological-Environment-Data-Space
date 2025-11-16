@@ -1,0 +1,328 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+
+<head>
+    <meta charset="UTF-8">
+    <meta http-equiv="X-UA-Compatible" content="IE=edge">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>显示指定坐标</title>
+    <script type="text/javascript">
+        window._AMapSecurityConfig = {
+            securityJsCode: "358ba7bf51a1882b3c2cde5450a197ed"
+        };
+    </script>
+    <script type="text/javascript"
+        src="https://webapi.amap.com/maps?v=2.0&key=458e74008f46d7a924451391635df5ca"></script>
+</head>
+
+<style>
+    /* 信息栏样式 */
+    #info-bar {
+        width: 100%;
+        height: 50px;
+        background-color: #409eff;
+        color: white;
+        display: flex;
+        align-items: center;
+        justify-content: space-between;
+        padding-left: 20px;
+        padding-right: 20px;
+        font-size: 18px;
+        border-bottom: 2px solid #fff;
+        position: relative;
+        box-shadow: 0 2px 8px rgba(0, 0, 0, 0.1);
+    }
+
+    #info-bar span {
+        font-weight: bold;
+    }
+
+    /* 地图容器 */
+    #map-container {
+        height: 60vh;
+        width: 100%;
+        margin-top: 10px;
+        border-radius: 8px;
+        box-shadow: 0 4px 8px rgba(0, 0, 0, 0.1);
+    }
+
+    /* 状态显示 */
+    #status {
+        position: absolute;
+        top: 90px;
+        left: 10px;
+        background-color: rgba(255, 255, 255, 0.7);
+        padding: 8px 12px;
+        font-size: 14px;
+        color: #333;
+        border-radius: 4px;
+        box-shadow: 0 2px 5px rgba(0, 0, 0, 0.1);
+        z-index: 100;
+    }
+
+    /* 大容器：四个卡片栏 */
+    #main-container {
+        display: flex;
+        flex-direction: column;
+        margin-top: 20px;
+        padding: 10px;
+    }
+
+    #personalId {
+        position: absolute;
+        right: 50px;
+        font-size: 16px;
+    }
+
+    /* 切换按钮 - 点击切换卡片栏 */
+    .tabs {
+        display: flex;
+        justify-content: space-around;
+        margin: 10px;
+        padding: 10px;
+        background-color: #f4f4f4;
+        border: 1px solid #ddd;
+        border-radius: 4px;
+        box-shadow: 0 2px 5px rgba(0, 0, 0, 0.1);
+    }
+
+    .tab {
+        cursor: pointer;
+        padding: 8px 16px;
+        background-color: #fff;
+        border: 1px solid #ccc;
+        border-radius: 4px;
+        transition: background-color 0.3s;
+    }
+
+    .tab:hover {
+        background-color: #f0f0f0;
+    }
+
+    .tab.active {
+        background-color: #409eff;
+        color: #fff;
+    }
+
+    /* 卡片内容 */
+    .asset-card {
+        display: none;
+        /* 默认隐藏 */
+        padding: 20px;
+        margin: 10px 0;
+        border: solid 1px #ccc;
+        border-radius: 8px;
+        box-shadow: 0 2px 5px rgba(0, 0, 0, 0.1);
+        background-color: #fff;
+    }
+
+    /* 显示时添加该类 */
+    .show {
+        display: block;
+    }
+
+    /* 每个卡片内的内容 */
+    .card {
+        width: 23%;
+        padding: 10px;
+        text-align: center;
+        border: solid 1px #ccc;
+        border-radius: 8px;
+        box-shadow: 0 2px 5px rgba(0, 0, 0, 0.1);
+        background-color: #f9f9f9;
+        transition: transform 0.3s;
+    }
+
+    .card:hover {
+        transform: scale(1.05);
+    }
+
+    /* 样式中的卡片名称 */
+    .card-title {
+        font-weight: bold;
+        margin-bottom: 10px;
+        color: #409eff;
+    }
+</style>
+
+<body>
+    <!-- 信息栏 -->
+    <div id="info-bar">
+        <span>导航信息栏</span>
+        <span id="personalId">个人信息展示</span>
+    </div>
+
+    <!-- 地图容器 -->
+    <div id="map-container"></div>
+
+    <!-- 状态栏 -->
+    <div id="status">点击地图以获取坐标</div>
+
+    <!-- 切换按钮 -->
+    <div class="tabs">
+        <div class="tab active" id="animalTab">动物轨迹</div>
+        <div class="tab" id="plantTab">植物</div>
+        <div class="tab" id="lakeTab">湖泊</div>
+        <div class="tab" id="airQualityTab">空气质量</div>
+    </div>
+
+    <!-- 主容器：四个卡片栏 -->
+    <div id="main-container">
+        <!-- 动物轨迹卡片栏 -->
+        <div class="asset-card" id="animalCard">
+            <div id="animalList"></div>
+        </div>
+
+        <!-- 植物卡片栏 -->
+        <div class="asset-card" id="plantCard">
+            <div id="plantList"></div>
+        </div>
+
+        <!-- 湖泊卡片栏 -->
+        <div class="asset-card" id="lakeCard">
+            <div id="lakeList"></div>
+        </div>
+
+        <!-- 空气质量卡片栏 -->
+        <div class="asset-card" id="airQualityCard">
+            <div id="airQualityList"></div>
+        </div>
+    </div>
+
+    <script type="text/javascript">
+        const centerLng = 106.386636; // 经度
+        const centerLat = 29.835987; // 纬度
+
+        var map = new AMap.Map('map-container', {
+            resizeEnable: true,
+            zoom: 15, // 初始缩放级别
+            center: [centerLng, centerLat] // 设置中心点
+        });
+
+        // 设置点击事件：获取点击的经纬度
+        map.on('click', function (e) {
+            const lnglat = e.lnglat;
+            console.log(`点击位置经度: ${lnglat.lng}, 纬度: ${lnglat.lat}`);
+            document.getElementById('status').innerHTML = `点击位置经度: ${lnglat.lng}, 纬度: ${lnglat.lat}`;
+        });
+
+        // 在指定位置添加一个标记
+        const marker = new AMap.Marker({
+            position: [centerLng, centerLat], // 中心坐标
+            title: '指定中心坐标',
+            icon: "https://webapi.amap.com/theme/v1.3/markers/n/mark_b.png"
+        });
+        marker.setMap(map);
+      
+        // 获取数据并渲染
+        fetch("http://localhost:5000/org3/getAllRecords")
+            .then(response => response.json())
+            .then(data => {
+                if (data.ok) {
+                    renderAnimalData(data.data.animals);
+                    renderLakeData(data.data.lakes);
+                    renderPlantData(data.data.plants);
+                    // 假设空气质量数据也存在，暂时为空
+                    renderAirQualityData([]);
+                }
+            })
+            .catch(error => console.error('Error fetching data:', error));
+
+        function renderAnimalData(animals) {
+            const animalList = document.getElementById('animalList');
+            animals.forEach(animal => {
+                const card = document.createElement('div');
+                card.className = 'card';
+                card.innerHTML = `
+                    <div class="card-title">${animal.animalName}</div>
+                    <p>ID: ${animal.animalID}</p>
+                    <p>物种: ${animal.species}</p>
+                    <p>状态: ${animal.status}</p>
+                `;
+                animalList.appendChild(card);
+            });
+        }
+
+        function renderLakeData(lakes) {
+            const lakeList = document.getElementById('lakeList');
+            lakes.forEach(lake => {
+                const card = document.createElement('div');
+                card.className = 'card';
+                card.innerHTML = `
+                    <div class="card-title">${lake.lakeName}</div>
+                    <p>ID: ${lake.lakeID}</p>
+                    <p>状态: ${lake.status}</p>
+                `;
+                lakeList.appendChild(card);
+            });
+        }
+
+        function renderPlantData(plants) {
+            const plantList = document.getElementById('plantList');
+            if (plants.length === 0) {
+                plantList.innerHTML = '<p>暂无植物数据</p>';
+            } else {
+                plants.forEach(plant => {
+                    const card = document.createElement('div');
+                    card.className = 'card';
+                    card.innerHTML = `
+                        <div class="card-title">${plant.name}</div>
+                        <p>ID: ${plant.id}</p>
+                    `;
+                    plantList.appendChild(card);
+                });
+            }
+        }
+
+        function renderAirQualityData(data) {
+            const airQualityList = document.getElementById('airQualityList');
+            if (data.length === 0) {
+                airQualityList.innerHTML = '<p>暂无空气质量数据</p>';
+            } else {
+                data.forEach(item => {
+                    const card = document.createElement('div');
+                    card.className = 'card';
+                    card.innerHTML = `
+                        <div class="card-title">空气质量数据</div>
+                        <p>等级: ${item.level}</p>
+                    `;
+                    airQualityList.appendChild(card);
+                });
+            }
+        }
+
+        // 显示点击的卡片
+        function showCard(cardId) {
+            // 隐藏所有卡片
+            const cards = document.querySelectorAll('.asset-card');
+            cards.forEach(card => card.classList.remove('show'));
+
+            // 显示点击的卡片
+            document.getElementById(cardId).classList.add('show');
+
+            // 更新选中的标签
+            const tabs = document.querySelectorAll('.tab');
+            tabs.forEach(tab => tab.classList.remove('active'));
+            document.getElementById(cardId.replace('Card', 'Tab')).classList.add('active');
+        }
+
+        // 默认显示动物轨迹卡片
+        showCard('animalCard');
+
+        // 点击切换卡片栏
+        document.getElementById('animalTab').addEventListener('click', function () {
+            showCard('animalCard');
+        });
+        document.getElementById('plantTab').addEventListener('click', function () {
+            showCard('plantCard');
+        });
+        document.getElementById('lakeTab').addEventListener('click', function () {
+            showCard('lakeCard');
+        });
+        document.getElementById('airQualityTab').addEventListener('click', function () {
+            showCard('airQualityCard');
+        });
+    </script>
+</body>
+
+</html>

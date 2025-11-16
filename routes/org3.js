@@ -1,7 +1,12 @@
 const express = require("express");
 const router = express.Router();
-const org1Controller = require("../controllers/org3Controllers");
+const org3Controller = require("../controllers/org3Controllers");
 const jwtController = require("../Utils/jwtController");
 
+router.get("/getAllAnimalRecords",org3Controller.getAllAnimalRecords);
+router.get("/getAllLakeRecords",org3Controller.getAllLakeRecords);
+router.get("/getAllPlantRecords",org3Controller.getAllPlantRecords);
+router.get("/getAllRecords",org3Controller.getAllRecords);
+router.get("/getAllWarningRecords",org3Controller.getAllWarningRecords);
 
 module.exports = router;

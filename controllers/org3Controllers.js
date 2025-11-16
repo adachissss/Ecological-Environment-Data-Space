@@ -1,81 +1,128 @@
 const { Pool } = require("../db");  // 引入数据库连接池
-const jwtUtil = require("../Utils/jwtController");  // 引入 JWT 工具（如果需要身份验证）
 
 module.exports = {
-  /**
-   * 获取 Animal 表中所有记录
-   * @returns {Promise<Array>} 返回所有 Animal 表的记录
-   */
-  async getAllAnimalRecords() {
+
+  /** 获取 Animal 表 */
+  async getAllAnimalRecords(req, res) {
     try {
-      const client = await Pool.connect();  // 获取数据库连接
+      const connection = await Pool.getConnection();
+      const [rows] = await connection.query("SELECT * FROM Animal");
+      connection.release();
 
-      const res = await client.query('SELECT * FROM Animal');  // 执行查询
-      client.release();  // 释放连接
-
-      return res.rows;  // 返回查询结果（所有 Animal 表的记录）
+      res.json({
+        ok: true,
+        message: "获取动物记录成功",
+        data: rows,
+      });
     } catch (error) {
       console.error("Error fetching animal records:", error);
-      throw new Error("Error fetching animal records");
+      res.status(500).json({
+        ok: false,
+        message: "Error fetching animal records",
+        data: [],
+      });
     }
   },
 
-  /**
-   * 获取 Lake 表中所有记录
-   * @returns {Promise<Array>} 返回所有 Lake 表的记录
-   */
-  async getAllLakeRecords() {
+
+  /** 获取 Lake 表 */
+  async getAllLakeRecords(req, res) {
     try {
-      const client = await Pool.connect();  // 获取数据库连接
+      const connection = await Pool.getConnection();
+      const [rows] = await connection.query("SELECT * FROM Lake");
+      connection.release();
 
-      const res = await client.query('SELECT * FROM Lake');  // 执行查询
-      client.release();  // 释放连接
-
-      return res.rows;  // 返回查询结果（所有 Lake 表的记录）
+      res.json({
+        ok: true,
+        message: "获取湖泊记录成功",
+        data: rows,
+      });
     } catch (error) {
       console.error("Error fetching lake records:", error);
-      throw new Error("Error fetching lake records");
+      res.status(500).json({
+        ok: false,
+        message: "Error fetching lake records",
+        data: [],
+      });
     }
   },
 
-  /**
-   * 获取 Plant 表中所有记录
-   * @returns {Promise<Array>} 返回所有 Plant 表的记录
-   */
-  async getAllPlantRecords() {
+
+  /** 获取 Plant 表 */
+  async getAllPlantRecords(req, res) {
     try {
-      const client = await Pool.connect();  // 获取数据库连接
+      const connection = await Pool.getConnection();
+      const [rows] = await connection.query("SELECT * FROM Plant");
+      connection.release();
 
-      const res = await client.query('SELECT * FROM Plant');  // 执行查询
-      client.release();  // 释放连接
-
-      return res.rows;  // 返回查询结果（所有 Plant 表的记录）
+      res.json({
+        ok: true,
+        message: "获取植物记录成功",
+        data: rows,
+      });
     } catch (error) {
       console.error("Error fetching plant records:", error);
-      throw new Error("Error fetching plant records");
+      res.status(500).json({
+        ok: false,
+        message: "Error fetching plant records",
+        data: [],
+      });
     }
   },
 
-  /**
-   * 获取所有表的记录（Animal、Lake、Plant）
-   * @returns {Promise<Object>} 返回所有表的记录
-   */
-  async getAllRecords() {
-    try {
-      // 获取所有记录
-      const animals = await this.getAllAnimalRecords();
-      const lakes = await this.getAllLakeRecords();
-      const plants = await this.getAllPlantRecords();
 
-      // 返回组合的数据
-      return {
-        animals,
-        lakes,
-        plants,
-      };
+  /** 获取所有表（Animal, Lake, Plant） */
+  async getAllRecords(req, res) {
+    try {
+      // 并行查询更快
+      const connection = await Pool.getConnection();
+      const [animals] = await connection.query("SELECT * FROM Animal");
+      const [lakes] = await connection.query("SELECT * FROM Lake");
+      const [plants] = await connection.query("SELECT * FROM Plant");
+      connection.release();
+
+      res.json({
+        ok: true,
+        message: "获取所有记录成功",
+        data: {
+          animals,
+          lakes,
+          plants,
+        },
+      });
     } catch (error) {
       console.error("Error fetching all records:", error);
-      throw new Error("Error fetching all records");
+      res.status(500).json({
+        ok: false,
+        message: "Error fetching all records",
+        data: {},
+      });
     }
   },
+
+
+  /** 获取 EcoWarning 表 */
+  async getAllWarningRecords(req, res) {
+    try {
+      const connection = await Pool.getConnection();
+      const [rows] = await connection.query(
+        "SELECT * FROM EcoWarning ORDER BY event_time DESC"
+      );
+      connection.release();
+
+      res.json({
+        ok: true,
+        message: "获取预警记录成功",
+        data: rows,
+      });
+    } catch (error) {
+      console.error("Error fetching warning records:", error);
+      res.status(500).json({
+        ok: false,
+        message: "Error fetching warning records",
+        data: [],
+      });
+    }
+  },
+
 };
