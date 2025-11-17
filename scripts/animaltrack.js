@@ -1,6 +1,7 @@
 const axios = require("axios");
 
 const apiUrl = "http://localhost:5000/org1/chain/animal-track";
+//替换为实际的token,无法使用时,再次登录修改
 const token =
   "eyJhbGciOiJIUzI1NiIsInR5cCI6IkpXVCJ9.eyJpZCI6NywidXNlcklkIjoiYWRhY2hpTzEiLCJjYWxsZXJJZCI6Ing1MDk6Oi9PVT1vcmcxL09VPWNsaWVudC9PVT1kZXBhcnRtZW50MS9DTj1hZGFjaGlPMTo6L0M9VVMvU1Q9Tm9ydGggQ2Fyb2xpbmEvTz1IeXBlcmxlZGdlci9PVT1GYWJyaWMvQ249ZmFicmljLWNhLXNlcnZlciIsImluc3RpdHV0aW9uIjoib3JnMSIsImlhdCI6MTc2MzM1NzAxOSwiZXhwIjoxNzYzNDQzNDE5fQ.hduR4moJn_RKcJaiy45keoMhhvjfI06euCJYQ9xUfV0";
 
