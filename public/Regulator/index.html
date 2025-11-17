@@ -221,6 +221,8 @@
     </div>
 
     <script type="text/javascript">
+        let QUERYCHAINAPI;
+
         const centerLng = 106.386636; // 经度
         const centerLat = 29.835987; // 纬度
 
@@ -272,6 +274,7 @@
                 card.addEventListener('click', () => {
                     document.getElementById('entityId').value = animal.animalID;
                     new bootstrap.Modal(document.getElementById('historyModal')).show();
+                    QUERYCHAINAPI = "getHistryAnimalTrack";
                 });
                 animalList.appendChild(card);
             });
@@ -289,6 +292,7 @@
                 `;
                 card.addEventListener('click', () => {
                     document.getElementById('entityId').value = lake.lakeID;
+                    QUERYCHAINAPI = "getHistryLake";
                     new bootstrap.Modal(document.getElementById('historyModal')).show();
                 });
                 lakeList.appendChild(card);
@@ -309,6 +313,7 @@
                     `;
                     card.addEventListener('click', () => {
                         document.getElementById('entityId').value = plant.id;
+                        QUERYCHAINAPI = "getHistryPlant";
                         new bootstrap.Modal(document.getElementById('historyModal')).show();
                     });
                     plantList.appendChild(card);
@@ -341,7 +346,7 @@
             const startDate = document.getElementById('startDate').value;
             const endDate = document.getElementById('endDate').value;
 
-            const response = await fetch('http://localhost:5000/api/getHistryAnimalTrack', {
+            const response = await fetch(`http://localhost:5000/org3/${QUERYCHAINAPI}`, {
                 method: 'POST',
                 headers: {
                     'Content-Type': 'application/json'

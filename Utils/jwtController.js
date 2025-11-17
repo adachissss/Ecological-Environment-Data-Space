@@ -97,6 +97,7 @@ const jwtUtil = {
   verifyTokenMiddleware(req, res, next) {
     try {
       const authHeader = req.headers["authorization"];
+      
       if (!authHeader) {
         return res.status(401).json({ success: false, message: "未提供 Token" });
       }

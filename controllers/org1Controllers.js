@@ -14,7 +14,6 @@ const getAssetsSummary = async (req, res) => {
       return res.status(403).json({ message: "仅数据提供方(Org1)可访问" });
     }
 
-    // 从元数据表获取统计（返回前端期望的格式）
     const [animals] = await Pool.query(
       "SELECT COUNT(*) as count FROM Animal WHERE ownerID = ?",
       [user.id]
@@ -228,7 +227,10 @@ const getAnimalTracks = async (req, res) => {
     const { startDate, endDate } = req.query;
 
     // 连接到区块链
-    const { contract, gateway: gw } = await connectToNetwork(user.userId, user.institution);
+    const { contract, gateway: gw } = await connectToNetwork(
+      user.userId,
+      user.institution
+    );
     gateway = gw;
 
     // 查询链上数据
@@ -236,7 +238,7 @@ const getAnimalTracks = async (req, res) => {
       "GetAnimalTrackByDateRange",
       animalId,
       startDate || "2020-01-01",
-      endDate || new Date().toISOString().split('T')[0]
+      endDate || new Date().toISOString().split("T")[0]
     );
 
     const tracks = JSON.parse(result.toString());
@@ -245,7 +247,6 @@ const getAnimalTracks = async (req, res) => {
       message: "获取成功",
       data: tracks,
     });
-
   } catch (error) {
     console.error("获取动物轨迹失败:", error);
     res.status(500).json({ message: error.message || "服务器错误" });
@@ -272,14 +273,17 @@ const getPlantHistory = async (req, res) => {
     const { plantId } = req.params;
     const { startDate, endDate } = req.query;
 
-    const { contract, gateway: gw } = await connectToNetwork(user.userId, user.institution);
+    const { contract, gateway: gw } = await connectToNetwork(
+      user.userId,
+      user.institution
+    );
     gateway = gw;
 
     const result = await contract.evaluateTransaction(
       "GetPlantHistory",
       plantId,
       startDate || "2020-01-01",
-      endDate || new Date().toISOString().split('T')[0]
+      endDate || new Date().toISOString().split("T")[0]
     );
 
     const history = JSON.parse(result.toString());
@@ -288,7 +292,6 @@ const getPlantHistory = async (req, res) => {
       message: "获取成功",
       data: history,
     });
-
   } catch (error) {
     console.error("获取植物历史失败:", error);
     res.status(500).json({ message: error.message || "服务器错误" });
@@ -314,17 +317,22 @@ const getLatestLakeData = async (req, res) => {
 
     const { lakeId } = req.params;
 
-    const { contract, gateway: gw } = await connectToNetwork(user.userId, user.institution);
+    const { contract, gateway: gw } = await connectToNetwork(
+      user.userId,
+      user.institution
+    );
     gateway = gw;
 
-    const result = await contract.evaluateTransaction("GetLatestLakeData", lakeId);
+    const result = await contract.evaluateTransaction(
+      "GetLatestLakeData",
+      lakeId
+    );
     const lakeData = JSON.parse(result.toString());
 
     res.json({
       message: "获取成功",
       data: lakeData,
     });
-
   } catch (error) {
     console.error("获取湖泊数据失败:", error);
     res.status(500).json({ message: error.message || "服务器错误" });
@@ -341,49 +349,88 @@ const getLatestLakeData = async (req, res) => {
  */
 const createAnimalTrack = async (req, res) => {
   try {
-    const user = jwtUtil.parseUserFromToken(req);
+    console.log("开始创建动物轨迹...");
 
-    if (user.institution !== "org1") {
-      return res.status(403).json({ success: false, message: "仅数据提供方(Org1)可访问" });
+    const { userId, institution } = req.body;
+
+    // 检查用户是否来自 Org1
+    if (institution !== "org1") {
+      console.log("用户的机构不是 Org1:", institution);
+      return res
+        .status(403)
+        .json({ success: false, message: "仅数据提供方(Org1)可访问" });
     }
 
     const { animalId, latitude, longitude, eventTime } = req.body;
+    console.log("请求体中的数据:", {
+      animalId,
+      latitude,
+      longitude,
+      eventTime,
+    });
 
     // 数据验证
     if (!animalId || !latitude || !longitude) {
-      return res.status(400).json({ success: false, message: "缺少必填字段：animalId, latitude, longitude" });
+      console.log("缺少必填字段：", { animalId, latitude, longitude });
+      return res
+        .status(400)
+        .json({
+          success: false,
+          message: "缺少必填字段：animalId, latitude, longitude",
+        });
     }
 
+    const [owner] = await Pool.query("SELECT id FROM users WHERE userId = ?", [
+      userId,
+    ]); 
+    const ownerID = owner[0].id;
+    console.log("查询到的 ownerID:", ownerID);
     // 检查动物是否存在于元数据表
+    console.log("检查动物是否存在于元数据表...");
     const [animals] = await Pool.query(
       "SELECT * FROM Animal WHERE animalID = ? AND ownerID = ?",
-      [animalId, user.id]
+      [animalId, ownerID]
     );
+    console.log("查询结果:", animals);
 
     if (animals.length === 0) {
-      return res.status(404).json({ success: false, message: "动物不存在，请先创建动物元数据" });
+      console.log("动物不存在:", animalId);
+      return res
+        .status(404)
+        .json({ success: false, message: "动物不存在，请先创建动物元数据" });
     }
 
     // 使用 chainController 上链
     const timestamp = eventTime || new Date().toISOString();
+    console.log("准备上链的数据:", {
+      animalId,
+      timestamp,
+      latitude,
+      longitude,
+    });
+
     const chainAsset = await chainController.uploadAnimalTrackToChain(
       animalId,
       timestamp,
       latitude,
       longitude,
-      user.userId,
-      user.institution
+      userId,
+      institution
     );
+    console.log("上链成功:", chainAsset);
 
+    // 返回成功响应
     res.status(201).json({
       success: true,
       message: "动物轨迹上链成功",
       data: chainAsset,
     });
-
   } catch (error) {
+    // 错误处理
     console.error("创建动物轨迹失败:", error);
-    res.status(500).json({ success: false, message: error.message || "服务器错误" });
+    res
+      .status(500)
+      .json({ success: false, message: error.message || "服务器错误" });
   }
 };
 
@@ -396,13 +443,31 @@ const createLakeData = async (req, res) => {
     const user = jwtUtil.parseUserFromToken(req);
 
     if (user.institution !== "org1") {
-      return res.status(403).json({ success: false, message: "仅数据提供方(Org1)可访问" });
+      return res
+        .status(403)
+        .json({ success: false, message: "仅数据提供方(Org1)可访问" });
     }
 
-    const { lakeId, name, waterQuality, temperature, depth, pollutantLevel, waterLevel, latitude, longitude, eventTime } = req.body;
+    const {
+      lakeId,
+      name,
+      waterQuality,
+      temperature,
+      depth,
+      pollutantLevel,
+      waterLevel,
+      latitude,
+      longitude,
+      eventTime,
+    } = req.body;
 
     if (!lakeId || !latitude || !longitude) {
-      return res.status(400).json({ success: false, message: "缺少必填字段：lakeId, latitude, longitude" });
+      return res
+        .status(400)
+        .json({
+          success: false,
+          message: "缺少必填字段：lakeId, latitude, longitude",
+        });
     }
 
     // 检查湖泊是否存在于元数据表
@@ -412,7 +477,9 @@ const createLakeData = async (req, res) => {
     );
 
     if (lakes.length === 0) {
-      return res.status(404).json({ success: false, message: "湖泊不存在，请先创建湖泊元数据" });
+      return res
+        .status(404)
+        .json({ success: false, message: "湖泊不存在，请先创建湖泊元数据" });
     }
 
     // 使用 chainController 上链
@@ -437,10 +504,11 @@ const createLakeData = async (req, res) => {
       message: "湖泊数据上链成功",
       data: chainAsset,
     });
-
   } catch (error) {
     console.error("创建湖泊数据失败:", error);
-    res.status(500).json({ success: false, message: error.message || "服务器错误" });
+    res
+      .status(500)
+      .json({ success: false, message: error.message || "服务器错误" });
   }
 };
 
@@ -453,13 +521,29 @@ const createPlantData = async (req, res) => {
     const user = jwtUtil.parseUserFromToken(req);
 
     if (user.institution !== "org1") {
-      return res.status(403).json({ success: false, message: "仅数据提供方(Org1)可访问" });
+      return res
+        .status(403)
+        .json({ success: false, message: "仅数据提供方(Org1)可访问" });
     }
 
-    const { plantId, species, growthStatus, latitude, longitude, growthStage, environmentConditions, eventTime } = req.body;
+    const {
+      plantId,
+      species,
+      growthStatus,
+      latitude,
+      longitude,
+      growthStage,
+      environmentConditions,
+      eventTime,
+    } = req.body;
 
     if (!plantId || !latitude || !longitude) {
-      return res.status(400).json({ success: false, message: "缺少必填字段：plantId, latitude, longitude" });
+      return res
+        .status(400)
+        .json({
+          success: false,
+          message: "缺少必填字段：plantId, latitude, longitude",
+        });
     }
 
     // 检查植物是否存在于元数据表
@@ -469,7 +553,9 @@ const createPlantData = async (req, res) => {
     );
 
     if (plants.length === 0) {
-      return res.status(404).json({ success: false, message: "植物不存在，请先创建植物元数据" });
+      return res
+        .status(404)
+        .json({ success: false, message: "植物不存在，请先创建植物元数据" });
     }
 
     // 使用 chainController 上链
@@ -492,10 +578,11 @@ const createPlantData = async (req, res) => {
       message: "植物数据上链成功",
       data: chainAsset,
     });
-
   } catch (error) {
     console.error("创建植物数据失败:", error);
-    res.status(500).json({ success: false, message: error.message || "服务器错误" });
+    res
+      .status(500)
+      .json({ success: false, message: error.message || "服务器错误" });
   }
 };
 
@@ -508,13 +595,20 @@ const createAnimalMetadata = async (req, res) => {
     const user = jwtUtil.parseUserFromToken(req);
 
     if (user.institution !== "org1") {
-      return res.status(403).json({ success: false, message: "仅数据提供方(Org1)可访问" });
+      return res
+        .status(403)
+        .json({ success: false, message: "仅数据提供方(Org1)可访问" });
     }
 
     const { animalID, animalName, species } = req.body;
 
     if (!animalID || !animalName || !species) {
-      return res.status(400).json({ success: false, message: "缺少必填字段：animalID, animalName, species" });
+      return res
+        .status(400)
+        .json({
+          success: false,
+          message: "缺少必填字段：animalID, animalName, species",
+        });
     }
 
     // 检查是否已存在
@@ -524,7 +618,9 @@ const createAnimalMetadata = async (req, res) => {
     );
 
     if (existing.length > 0) {
-      return res.status(409).json({ success: false, message: "该动物ID已存在" });
+      return res
+        .status(409)
+        .json({ success: false, message: "该动物ID已存在" });
     }
 
     await Pool.query(
@@ -537,10 +633,11 @@ const createAnimalMetadata = async (req, res) => {
       message: "动物元数据创建成功",
       data: { animalID, animalName, species },
     });
-
   } catch (error) {
     console.error("创建动物元数据失败:", error);
-    res.status(500).json({ success: false, message: error.message || "服务器错误" });
+    res
+      .status(500)
+      .json({ success: false, message: error.message || "服务器错误" });
   }
 };
 
@@ -553,22 +650,27 @@ const createLakeMetadata = async (req, res) => {
     const user = jwtUtil.parseUserFromToken(req);
 
     if (user.institution !== "org1") {
-      return res.status(403).json({ success: false, message: "仅数据提供方(Org1)可访问" });
+      return res
+        .status(403)
+        .json({ success: false, message: "仅数据提供方(Org1)可访问" });
     }
 
     const { lakeID, lakeName } = req.body;
 
     if (!lakeID || !lakeName) {
-      return res.status(400).json({ success: false, message: "缺少必填字段：lakeID, lakeName" });
+      return res
+        .status(400)
+        .json({ success: false, message: "缺少必填字段：lakeID, lakeName" });
     }
 
-    const [existing] = await Pool.query(
-      "SELECT * FROM Lake WHERE lakeID = ?",
-      [lakeID]
-    );
+    const [existing] = await Pool.query("SELECT * FROM Lake WHERE lakeID = ?", [
+      lakeID,
+    ]);
 
     if (existing.length > 0) {
-      return res.status(409).json({ success: false, message: "该湖泊ID已存在" });
+      return res
+        .status(409)
+        .json({ success: false, message: "该湖泊ID已存在" });
     }
 
     await Pool.query(
@@ -581,10 +683,11 @@ const createLakeMetadata = async (req, res) => {
       message: "湖泊元数据创建成功",
       data: { lakeID, lakeName },
     });
-
   } catch (error) {
     console.error("创建湖泊元数据失败:", error);
-    res.status(500).json({ success: false, message: error.message || "服务器错误" });
+    res
+      .status(500)
+      .json({ success: false, message: error.message || "服务器错误" });
   }
 };
 
@@ -597,13 +700,20 @@ const createPlantMetadata = async (req, res) => {
     const user = jwtUtil.parseUserFromToken(req);
 
     if (user.institution !== "org1") {
-      return res.status(403).json({ success: false, message: "仅数据提供方(Org1)可访问" });
+      return res
+        .status(403)
+        .json({ success: false, message: "仅数据提供方(Org1)可访问" });
     }
 
     const { plantID, plantName, species } = req.body;
 
     if (!plantID || !plantName || !species) {
-      return res.status(400).json({ success: false, message: "缺少必填字段：plantID, plantName, species" });
+      return res
+        .status(400)
+        .json({
+          success: false,
+          message: "缺少必填字段：plantID, plantName, species",
+        });
     }
 
     const [existing] = await Pool.query(
@@ -612,7 +722,9 @@ const createPlantMetadata = async (req, res) => {
     );
 
     if (existing.length > 0) {
-      return res.status(409).json({ success: false, message: "该植物ID已存在" });
+      return res
+        .status(409)
+        .json({ success: false, message: "该植物ID已存在" });
     }
 
     await Pool.query(
@@ -625,10 +737,11 @@ const createPlantMetadata = async (req, res) => {
       message: "植物元数据创建成功",
       data: { plantID, plantName, species },
     });
-
   } catch (error) {
     console.error("创建植物元数据失败:", error);
-    res.status(500).json({ success: false, message: error.message || "服务器错误" });
+    res
+      .status(500)
+      .json({ success: false, message: error.message || "服务器错误" });
   }
 };
 
@@ -683,22 +796,27 @@ const createAirMetadata = async (req, res) => {
     const user = jwtUtil.parseUserFromToken(req);
 
     if (user.institution !== "org1") {
-      return res.status(403).json({ success: false, message: "仅数据提供方(Org1)可访问" });
+      return res
+        .status(403)
+        .json({ success: false, message: "仅数据提供方(Org1)可访问" });
     }
 
     const { airID, airName } = req.body;
 
     if (!airID || !airName) {
-      return res.status(400).json({ success: false, message: "缺少必填字段：airID, airName" });
+      return res
+        .status(400)
+        .json({ success: false, message: "缺少必填字段：airID, airName" });
     }
 
-    const [existing] = await Pool.query(
-      "SELECT * FROM Air WHERE airID = ?",
-      [airID]
-    );
+    const [existing] = await Pool.query("SELECT * FROM Air WHERE airID = ?", [
+      airID,
+    ]);
 
     if (existing.length > 0) {
-      return res.status(409).json({ success: false, message: "该监测站ID已存在" });
+      return res
+        .status(409)
+        .json({ success: false, message: "该监测站ID已存在" });
     }
 
     await Pool.query(
@@ -711,10 +829,11 @@ const createAirMetadata = async (req, res) => {
       message: "空气监测站元数据创建成功",
       data: { airID, airName },
     });
-
   } catch (error) {
     console.error("创建空气监测站元数据失败:", error);
-    res.status(500).json({ success: false, message: error.message || "服务器错误" });
+    res
+      .status(500)
+      .json({ success: false, message: error.message || "服务器错误" });
   }
 };
 
@@ -727,13 +846,30 @@ const createAirQualityData = async (req, res) => {
     const user = jwtUtil.parseUserFromToken(req);
 
     if (user.institution !== "org1") {
-      return res.status(403).json({ success: false, message: "仅数据提供方(Org1)可访问" });
+      return res
+        .status(403)
+        .json({ success: false, message: "仅数据提供方(Org1)可访问" });
     }
 
-    const { airId, latitude, longitude, pm25, pm10, co2, temperature, humidity, eventTime } = req.body;
+    const {
+      airId,
+      latitude,
+      longitude,
+      pm25,
+      pm10,
+      co2,
+      temperature,
+      humidity,
+      eventTime,
+    } = req.body;
 
     if (!airId || !latitude || !longitude || !pm25 || !pm10) {
-      return res.status(400).json({ success: false, message: "缺少必填字段：airId, latitude, longitude, pm25, pm10" });
+      return res
+        .status(400)
+        .json({
+          success: false,
+          message: "缺少必填字段：airId, latitude, longitude, pm25, pm10",
+        });
     }
 
     // 检查空气站是否存在于元数据表
@@ -743,7 +879,12 @@ const createAirQualityData = async (req, res) => {
     );
 
     if (airStations.length === 0) {
-      return res.status(404).json({ success: false, message: "监测站不存在，请先创建监测站元数据" });
+      return res
+        .status(404)
+        .json({
+          success: false,
+          message: "监测站不存在，请先创建监测站元数据",
+        });
     }
 
     // 使用 chainController 上链
@@ -767,34 +908,35 @@ const createAirQualityData = async (req, res) => {
       message: "空气质量数据上链成功",
       data: chainAsset,
     });
-
   } catch (error) {
     console.error("创建空气质量数据失败:", error);
-    res.status(500).json({ success: false, message: error.message || "服务器错误" });
+    res
+      .status(500)
+      .json({ success: false, message: error.message || "服务器错误" });
   }
 };
 
 module.exports = {
   // 统计
   getAssetsSummary,
-  
+
   // 元数据查询
   getAnimals,
   getLakes,
   getPlants,
   getAirStations,
-  
+
   // 链上数据查询
   getAnimalTracks,
   getPlantHistory,
   getLatestLakeData,
-  
+
   // 创建元数据
   createAnimalMetadata,
   createLakeMetadata,
   createPlantMetadata,
   createAirMetadata,
-  
+
   // 直接上链
   createAnimalTrack,
   createLakeData,

@@ -124,8 +124,8 @@ module.exports = {
   },
 
   async getHistryAnimalTrack(req, res) {
-    const { animalID, startDate, endDate } = req.body;
-    if (!animalID || !startDate || !endDate) {
+    const { assetID, startDate, endDate } = req.body;
+    if (!assetID || !startDate || !endDate) {
       return res
         .status(400)
         .json({ ok: false, message: "animalID, startDate, endDate 不能为空" });
@@ -134,6 +134,7 @@ module.exports = {
     let userId = "adachi03";
     let institution = "Org3";
     try {
+      const animalID = assetID;
       const historyData = await getHistryAnimalTrack(
         animalID,
         startDate,
@@ -157,18 +158,19 @@ module.exports = {
   },
 
   async getHistryPlant(req, res) {
-    const { plantID, startDate, endDate } = req.body;
+    const { assetID, startDate, endDate } = req.body;
     
     let userId = "adachi03";
     let institution = "Org3";
 
-    if (!plantID || !startDate || !endDate) {
+    if (!assetID || !startDate || !endDate) {
       return res
         .status(400)
         .json({ ok: false, message: "plantID, startDate, endDate 不能为空" });
     }
 
     try {
+      const plantID = assetID;
       const historyData = await getHistryPlant(plantID, startDate, endDate, userId, institution);
       res.json({
         ok: true,
@@ -186,18 +188,19 @@ module.exports = {
   },
 
   async getHistryLake(req, res) {
-    const { lakeID, startDate, endDate } = req.body;
+    const { assetID, startDate, endDate } = req.body;
     
     let userId = "adachi03";
     let institution = "Org3";
 
-    if (!lakeID || !startDate || !endDate) {
+    if (!assetID || !startDate || !endDate) {
       return res
         .status(400)
         .json({ ok: false, message: "lakeID, startDate, endDate 不能为空" });
     }
 
     try {
+      const lakeID = assetID;
       const historyData = await getHistryLake(lakeID, startDate, endDate, userId, institution);
       res.json({
         ok: true,
