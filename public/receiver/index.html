@@ -25,33 +25,33 @@
       <div class="stat-card">
         <div class="stat-icon">🐾</div>
         <div class="stat-info">
-          <h3>动物轨迹</h3>
+          <h3>动物</h3>
           <p class="stat-number" id="animal-count">0</p>
-          <small>链上数据条数</small>
+          <small>可用资产</small>
         </div>
       </div>
       <div class="stat-card">
         <div class="stat-icon">🏞️</div>
         <div class="stat-info">
-          <h3>湖泊数据</h3>
+          <h3>湖泊</h3>
           <p class="stat-number" id="lake-count">0</p>
-          <small>链上数据条数</small>
+          <small>可用资产</small>
         </div>
       </div>
       <div class="stat-card">
         <div class="stat-icon">🌫️</div>
         <div class="stat-info">
-          <h3>空气质量</h3>
+          <h3>空气站</h3>
           <p class="stat-number" id="air-count">0</p>
-          <small>链上数据条数</small>
+          <small>可用资产</small>
         </div>
       </div>
       <div class="stat-card">
         <div class="stat-icon">🌱</div>
         <div class="stat-info">
-          <h3>植物数据</h3>
+          <h3>植物</h3>
           <p class="stat-number" id="plant-count">0</p>
-          <small>链上数据条数</small>
+          <small>可用资产</small>
         </div>
       </div>
     </div>
@@ -60,29 +60,11 @@
     <div class="main-content">
       <!-- 标签切换 -->
       <div class="tabs">
-        <button class="tab-btn active" onclick="switchTab('animal')">🐾 动物轨迹</button>
-        <button class="tab-btn" onclick="switchTab('lake')">🏞️ 湖泊数据</button>
-        <button class="tab-btn" onclick="switchTab('air')">🌫️ 空气质量</button>
-        <button class="tab-btn" onclick="switchTab('plant')">🌱 植物数据</button>
-      </div>
-
-      <!-- 筛选工具栏 -->
-      <div class="filter-bar">
-        <div class="filter-group">
-          <label>搜索：</label>
-          <input type="text" id="search-input" placeholder="输入关键词搜索..." onkeyup="applyFilters()">
-        </div>
-        <div class="filter-group">
-          <label>时间范围：</label>
-          <select id="filter-time" onchange="applyFilters()">
-            <option value="all">全部</option>
-            <option value="today">今天</option>
-            <option value="week">最近7天</option>
-            <option value="month">最近30天</option>
-          </select>
-        </div>
-        <button class="btn-filter" onclick="resetFilters()">重置筛选</button>
-        <button class="btn-export" onclick="exportData()">📥 导出数据</button>
+        <button class="tab-btn active" onclick="switchTab('animal')">🐾 动物</button>
+        <button class="tab-btn" onclick="switchTab('lake')">🏞️ 湖泊</button>
+        <button class="tab-btn" onclick="switchTab('air')">🌫️ 空气站</button>
+        <button class="tab-btn" onclick="switchTab('plant')">🌱 植物</button>
+        <button class="tab-btn" onclick="switchTab('permissions')" style="margin-left: auto;">📋 我的申请</button>
       </div>
 
       <!-- 数据表格 -->
@@ -90,14 +72,21 @@
         <div id="table-content">
           <div class="loading">
             <div class="spinner"></div>
-            <p>正在从区块链加载数据...</p>
+            <p>正在加载数据...</p>
           </div>
         </div>
+      </div>
+
+      <!-- 分页 -->
+      <div class="pagination" id="pagination" style="display: none;">
+        <button onclick="prevPage()" id="prev-btn">上一页</button>
+        <span id="page-info">第 1 页</span>
+        <button onclick="nextPage()" id="next-btn">下一页</button>
       </div>
     </div>
   </div>
 
-  <!-- 详情模态窗口 -->
+  <!-- 资产详情模态窗口 -->
   <div id="detailModal" class="modal">
     <div class="modal-content" style="max-width: 700px;">
       <div class="modal-header">
@@ -107,28 +96,24 @@
       <div class="modal-body">
         <div class="detail-section">
           <h3>基本信息</h3>
-          <div class="info-grid">
-            <div class="info-row">
-              <span class="info-label">资产ID：</span>
-              <span class="info-value" id="detail-asset-id">-</span>
-            </div>
-            <div class="info-row">
-              <span class="info-label">交易ID：</span>
-              <span class="info-value" id="detail-tx-id" style="word-break: break-all; font-size: 0.9em;">-</span>
-            </div>
-            <div class="info-row">
-              <span class="info-label">所有者：</span>
-              <span class="info-value" id="detail-owner" style="word-break: break-all; font-size: 0.9em;">-</span>
-            </div>
-            <div class="info-row">
-              <span class="info-label">时间戳：</span>
-              <span class="info-value" id="detail-timestamp">-</span>
-            </div>
+          <div class="info-grid" id="detail-basic-info">
+            <!-- 动态加载 -->
           </div>
         </div>
         <div class="detail-section">
-          <h3>详细数据</h3>
-          <pre id="detail-content" style="background: #f5f5f5; padding: 15px; border-radius: 5px; overflow: auto; max-height: 400px;"></pre>
+          <h3>权限状态</h3>
+          <div id="permission-status-section">
+            <!-- 动态加载 -->
+          </div>
+        </div>
+        <div class="detail-section" id="chain-data-section" style="display: none;">
+          <h3>链上数据</h3>
+          <div id="chain-data-content">
+            <div class="loading">
+              <div class="spinner"></div>
+              <p>正在从区块链加载数据...</p>
+            </div>
+          </div>
         </div>
       </div>
       <div class="modal-footer">
@@ -137,6 +122,7 @@
     </div>
   </div>
 
+  <script src="../config.js"></script>
   <script src="index.js"></script>
 </body>
 </html>

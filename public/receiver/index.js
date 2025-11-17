@@ -1,14 +1,16 @@
 // 配置
-const API_BASE_URL = "http://localhost:5000";
+const API_BASE_URL = API_BASE || "http://localhost:5000";
 let currentTab = "animal";
-let allChainData = []; // 存储所有链上数据
-let filteredData = []; // 筛选后的数据
+let currentPage = 1;
+const pageLimit = 10;
+let totalPages = 1;
 
 // 页面加载时初始化
 document.addEventListener("DOMContentLoaded", () => {
   checkAuth();
   loadUserInfo();
-  loadChainData();
+  loadAllCounts(); // 加载所有资产统计
+  loadAssets(currentTab);
 });
 
 // 检查登录状态
@@ -38,10 +40,84 @@ async function loadUserInfo() {
   }
 }
 
-// 从区块链加载数据
-async function loadChainData() {
+// 退出登录
+function logout() {
+  localStorage.removeItem("token");
+  localStorage.removeItem("userId");
+  localStorage.removeItem("institution");
+  window.location.href = "../login.html";
+}
+
+// 加载所有资产类型的统计数字
+async function loadAllCounts() {
+  const types = ['animal', 'lake', 'air', 'plant'];
+  
+  for (const type of types) {
+    try {
+      const response = await fetch(`${API_BASE_URL}/org2/assets?type=${type}&page=1&limit=1`, {
+        headers: {
+          Authorization: `Bearer ${getToken()}`,
+        },
+      });
+
+      if (response.ok) {
+        const result = await response.json();
+        if (result.success && result.data) {
+          document.getElementById(`${type}-count`).textContent = result.data.total;
+        }
+      }
+    } catch (error) {
+      console.error(`加载${type}统计失败:`, error);
+      document.getElementById(`${type}-count`).textContent = '0';
+    }
+  }
+}
+
+// 切换标签
+function switchTab(tab) {
+  currentTab = tab;
+  currentPage = 1;
+
+  // 更新按钮状态
+  const buttons = document.querySelectorAll(".tab-btn");
+  buttons.forEach((btn) => {
+    btn.classList.remove("active");
+    if (btn.textContent.includes(getTabLabel(tab))) {
+      btn.classList.add("active");
+    }
+  });
+
+  // 加载对应数据
+  if (tab === 'permissions') {
+    loadMyPermissions();
+  } else {
+    loadAssets(tab);
+  }
+}
+
+function getTabLabel(tab) {
+  const labels = {
+    'animal': '动物',
+    'lake': '湖泊',
+    'air': '空气',
+    'plant': '植物',
+    'permissions': '我的申请'
+  };
+  return labels[tab] || tab;
+}
+
+// 加载资产数据
+async function loadAssets(type) {
+  const tableContent = document.getElementById("table-content");
+  tableContent.innerHTML = `
+    <div class="loading">
+      <div class="spinner"></div>
+      <p>正在加载数据...</p>
+    </div>
+  `;
+
   try {
-    const response = await fetch(`${API_BASE_URL}/org2/chain-data`, {
+    const response = await fetch(`${API_BASE_URL}/org2/assets?type=${type}&page=${currentPage}&limit=${pageLimit}`, {
       headers: {
         Authorization: `Bearer ${getToken()}`,
       },
@@ -56,371 +132,406 @@ async function loadChainData() {
     const result = await response.json();
 
     if (result.success && result.data) {
-      allChainData = result.data;
+      const { assets, total } = result.data;
+      totalPages = Math.ceil(total / pageLimit);
       
-      // 更新统计
-      updateStats();
+      // 更新统计数字
+      document.getElementById(`${type}-count`).textContent = total;
       
-      // 显示当前标签的数据
-      switchTab(currentTab);
+      // 渲染表格
+      renderTable(assets, type);
+      
+      // 显示分页
+      updatePagination();
     } else {
-      console.error("加载链上数据失败:", result.message);
-      showEmptyState();
+      throw new Error(result.message || '加载失败');
     }
   } catch (error) {
-    console.error("加载链上数据失败:", error);
-    showEmptyState();
+    console.error("加载资产数据失败:", error);
+    tableContent.innerHTML = `
+      <div class="error">
+        <p>❌ 加载失败: ${error.message}</p>
+        <button onclick="loadAssets('${type}')">重试</button>
+      </div>
+    `;
   }
-}
-
-// 更新统计数据
-function updateStats() {
-  const stats = {
-    animal: 0,
-    lake: 0,
-    air: 0,
-    plant: 0
-  };
-
-  allChainData.forEach(item => {
-    if (item.docType === 'animalTrackAsset') stats.animal++;
-    else if (item.docType === 'lakeAsset') stats.lake++;
-    else if (item.docType === 'airQualityAsset') stats.air++;
-    else if (item.docType === 'plantAsset') stats.plant++;
-  });
-
-  document.getElementById('animal-count').textContent = stats.animal;
-  document.getElementById('lake-count').textContent = stats.lake;
-  document.getElementById('air-count').textContent = stats.air;
-  document.getElementById('plant-count').textContent = stats.plant;
-}
-
-// 切换标签
-function switchTab(tab) {
-  currentTab = tab;
-
-  // 更新按钮状态
-  const buttons = document.querySelectorAll(".tab-btn");
-  buttons.forEach((btn) => btn.classList.remove("active"));
-  event?.target?.classList.add("active");
-
-  // 筛选对应类型的数据
-  const typeMap = {
-    'animal': 'animalTrackAsset',
-    'lake': 'lakeAsset',
-    'air': 'airQualityAsset',
-    'plant': 'plantAsset'
-  };
-
-  filteredData = allChainData.filter(item => item.docType === typeMap[tab]);
-  applyFilters();
-}
-
-// 应用筛选
-function applyFilters() {
-  const searchText = document.getElementById("search-input").value.toLowerCase();
-  const timeFilter = document.getElementById("filter-time").value;
-
-  let data = [...filteredData];
-
-  // 搜索筛选
-  if (searchText) {
-    data = data.filter(item => {
-      const searchableText = JSON.stringify(item).toLowerCase();
-      return searchableText.includes(searchText);
-    });
-  }
-
-  // 时间筛选
-  if (timeFilter !== 'all') {
-    const now = Date.now();
-    const timeRanges = {
-      'today': 24 * 60 * 60 * 1000,
-      'week': 7 * 24 * 60 * 60 * 1000,
-      'month': 30 * 24 * 60 * 60 * 1000
-    };
-
-    const range = timeRanges[timeFilter];
-    if (range) {
-      data = data.filter(item => {
-        const itemTime = item.timestampMs || new Date(item.timestamp).getTime();
-        return (now - itemTime) <= range;
-      });
-    }
-  }
-
-  renderTable(currentTab, data);
-}
-
-// 重置筛选
-function resetFilters() {
-  document.getElementById("search-input").value = "";
-  document.getElementById("filter-time").value = "all";
-  applyFilters();
 }
 
 // 渲染表格
-function renderTable(type, data) {
+function renderTable(assets, type) {
   const tableContent = document.getElementById("table-content");
 
-  if (!data || data.length === 0) {
+  if (assets.length === 0) {
     tableContent.innerHTML = `
-      <div class="empty-data">
-        <svg fill="none" stroke="currentColor" viewBox="0 0 24 24">
-          <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M20 13V6a2 2 0 00-2-2H6a2 2 0 00-2 2v7m16 0v5a2 2 0 01-2 2H6a2 2 0 01-2-2v-5m16 0h-2.586a1 1 0 00-.707.293l-2.414 2.414a1 1 0 01-.707.293h-3.172a1 1 0 01-.707-.293l-2.414-2.414A1 1 0 006.586 13H4"></path>
-        </svg>
-        <p>没有找到符合条件的链上数据</p>
+      <div class="empty-state">
+        <p>暂无${getTabLabel(type)}数据</p>
       </div>
     `;
     return;
   }
 
-  let tableHTML = "";
-  switch (type) {
-    case "animal":
-      tableHTML = renderAnimalTable(data);
-      break;
-    case "lake":
-      tableHTML = renderLakeTable(data);
-      break;
-    case "air":
-      tableHTML = renderAirTable(data);
-      break;
-    case "plant":
-      tableHTML = renderPlantTable(data);
-      break;
-  }
+  let tableHTML = `
+    <table class="data-table">
+      <thead>
+        <tr>
+          <th>ID</th>
+          <th>业务编号</th>
+          <th>名称</th>
+          ${type === 'animal' || type === 'plant' ? '<th>物种</th>' : ''}
+          <th>权限状态</th>
+          <th>操作</th>
+        </tr>
+      </thead>
+      <tbody>
+  `;
+
+  assets.forEach(asset => {
+    const permissionBadge = getPermissionBadge(asset.permissionStatus);
+    tableHTML += `
+      <tr>
+        <td>${asset.globalId}</td>
+        <td>${asset.businessId}</td>
+        <td>${asset.name}</td>
+        ${type === 'animal' || type === 'plant' ? `<td>${asset.species || '-'}</td>` : ''}
+        <td>${permissionBadge}</td>
+        <td>
+          <button class="btn-view" onclick="viewAssetDetail('${type}', ${asset.globalId})">查看详情</button>
+        </td>
+      </tr>
+    `;
+  });
+
+  tableHTML += `
+      </tbody>
+    </table>
+  `;
 
   tableContent.innerHTML = tableHTML;
 }
 
-// 渲染动物轨迹表格
-function renderAnimalTable(data) {
-  return `
-    <table>
-      <thead>
-        <tr>
-          <th>资产ID</th>
-          <th>动物ID</th>
-          <th>纬度</th>
-          <th>经度</th>
-          <th>状态</th>
-          <th>时间戳</th>
-          <th>交易ID</th>
-          <th>操作</th>
-        </tr>
-      </thead>
-      <tbody>
-        ${data
-          .map(
-            (item) => `
-          <tr>
-            <td><small>${item.assetID}</small></td>
-            <td><strong>${item.animalID}</strong></td>
-            <td>${item.latitude}</td>
-            <td>${item.longitude}</td>
-            <td><span class="status-badge status-${item.status}">${item.status}</span></td>
-            <td>${formatDate(item.timestamp)}</td>
-            <td><small>${item.txID?.substring(0, 16)}...</small></td>
-            <td class="action-cell">
-              <button class="btn-action btn-view" onclick='viewDetail(${JSON.stringify(item).replace(/'/g, "&apos;")})'>查看详情</button>
-            </td>
-          </tr>
-        `
-          )
-          .join("")}
-      </tbody>
-    </table>
-  `;
+// 获取权限状态徽章
+function getPermissionBadge(status) {
+  if (status === null || status === undefined) {
+    return '<span class="badge badge-gray">未申请</span>';
+  } else if (status === 0) {
+    return '<span class="badge badge-warning">审核中</span>';
+  } else if (status === 1) {
+    return '<span class="badge badge-success">已通过</span>';
+  } else if (status === 2) {
+    return '<span class="badge badge-danger">已驳回</span>';
+  }
+  return '<span class="badge badge-gray">未知</span>';
 }
 
-// 渲染湖泊数据表格
-function renderLakeTable(data) {
-  return `
-    <table>
-      <thead>
-        <tr>
-          <th>资产ID</th>
-          <th>湖泊ID</th>
-          <th>湖泊名称</th>
-          <th>水质</th>
-          <th>水温(℃)</th>
-          <th>时间戳</th>
-          <th>交易ID</th>
-          <th>操作</th>
-        </tr>
-      </thead>
-      <tbody>
-        ${data
-          .map(
-            (item) => `
-          <tr>
-            <td><small>${item.assetID}</small></td>
-            <td><strong>${item.lakeID}</strong></td>
-            <td>${item.name}</td>
-            <td><span class="status-badge status-normal">${item.waterQuality}</span></td>
-            <td>${item.temperature}°C</td>
-            <td>${formatDate(item.timestamp)}</td>
-            <td><small>${item.txID?.substring(0, 16)}...</small></td>
-            <td class="action-cell">
-              <button class="btn-action btn-view" onclick='viewDetail(${JSON.stringify(item).replace(/'/g, "&apos;")})'>查看详情</button>
-            </td>
-          </tr>
-        `
-          )
-          .join("")}
-      </tbody>
-    </table>
+// 查看资产详情
+async function viewAssetDetail(type, globalId) {
+  const modal = document.getElementById("detailModal");
+  modal.style.display = "flex";
+
+  // 显示加载状态
+  document.getElementById("detail-basic-info").innerHTML = `
+    <div class="loading"><div class="spinner"></div><p>加载中...</p></div>
   `;
+  document.getElementById("permission-status-section").innerHTML = `
+    <div class="loading"><div class="spinner"></div><p>加载中...</p></div>
+  `;
+  document.getElementById("chain-data-section").style.display = "none";
+
+  try {
+    const response = await fetch(`${API_BASE_URL}/org2/assets/${type}/${globalId}`, {
+      headers: {
+        Authorization: `Bearer ${getToken()}`,
+      },
+    });
+
+    const result = await response.json();
+
+    if (result.success && result.data) {
+      const asset = result.data;
+      
+      // 显示基本信息
+      let basicInfoHTML = `
+        <div class="info-row">
+          <span class="info-label">全局ID：</span>
+          <span class="info-value">${asset.globalId}</span>
+        </div>
+        <div class="info-row">
+          <span class="info-label">业务编号：</span>
+          <span class="info-value">${asset.businessId}</span>
+        </div>
+        <div class="info-row">
+          <span class="info-label">名称：</span>
+          <span class="info-value">${asset.name}</span>
+        </div>
+      `;
+      
+      if (asset.species) {
+        basicInfoHTML += `
+          <div class="info-row">
+            <span class="info-label">物种：</span>
+            <span class="info-value">${asset.species}</span>
+          </div>
+        `;
+      }
+      
+      document.getElementById("detail-basic-info").innerHTML = basicInfoHTML;
+
+      // 显示权限状态
+      renderPermissionStatus(asset, type);
+
+    } else {
+      throw new Error(result.message || '加载失败');
+    }
+  } catch (error) {
+    console.error("加载资产详情失败:", error);
+    document.getElementById("detail-basic-info").innerHTML = `
+      <p style="color: red;">加载失败: ${error.message}</p>
+    `;
+  }
 }
 
-// 渲染空气质量表格
-function renderAirTable(data) {
-  return `
-    <table>
-      <thead>
-        <tr>
-          <th>资产ID</th>
-          <th>监测站ID</th>
-          <th>PM2.5</th>
-          <th>PM10</th>
-          <th>CO2</th>
-          <th>状态</th>
-          <th>时间戳</th>
-          <th>交易ID</th>
-          <th>操作</th>
-        </tr>
-      </thead>
-      <tbody>
-        ${data
-          .map(
-            (item) => `
-          <tr>
-            <td><small>${item.assetID}</small></td>
-            <td><strong>${item.stationID}</strong></td>
-            <td>${item.pm25} μg/m³</td>
-            <td>${item.pm10} μg/m³</td>
-            <td>${item.co2}</td>
-            <td><span class="status-badge status-${item.status}">${item.status}</span></td>
-            <td>${formatDate(item.timestamp)}</td>
-            <td><small>${item.txID?.substring(0, 16)}...</small></td>
-            <td class="action-cell">
-              <button class="btn-action btn-view" onclick='viewDetail(${JSON.stringify(item).replace(/'/g, "&apos;")})'>查看详情</button>
-            </td>
-          </tr>
-        `
-          )
-          .join("")}
-      </tbody>
-    </table>
-  `;
-}
-
-// 渲染植物数据表格
-function renderPlantTable(data) {
-  return `
-    <table>
-      <thead>
-        <tr>
-          <th>资产ID</th>
-          <th>植物ID</th>
-          <th>种类</th>
-          <th>生长状态</th>
-          <th>生长阶段</th>
-          <th>时间戳</th>
-          <th>交易ID</th>
-          <th>操作</th>
-        </tr>
-      </thead>
-      <tbody>
-        ${data
-          .map(
-            (item) => `
-          <tr>
-            <td><small>${item.assetID}</small></td>
-            <td><strong>${item.plantID}</strong></td>
-            <td>${item.species}</td>
-            <td><span class="status-badge status-${item.growthStatus}">${item.growthStatus}</span></td>
-            <td>${item.growthStage}</td>
-            <td>${formatDate(item.timestamp)}</td>
-            <td><small>${item.txID?.substring(0, 16)}...</small></td>
-            <td class="action-cell">
-              <button class="btn-action btn-view" onclick='viewDetail(${JSON.stringify(item).replace(/'/g, "&apos;")})'>查看详情</button>
-            </td>
-          </tr>
-        `
-          )
-          .join("")}
-      </tbody>
-    </table>
-  `;
-}
-
-// 查看详情
-function viewDetail(asset) {
-  document.getElementById('detail-asset-id').textContent = asset.assetID;
-  document.getElementById('detail-tx-id').textContent = asset.txID;
-  document.getElementById('detail-owner').textContent = asset.owner || '-';
-  document.getElementById('detail-timestamp').textContent = formatDate(asset.timestamp);
-  document.getElementById('detail-content').textContent = JSON.stringify(asset, null, 2);
+// 渲染权限状态
+function renderPermissionStatus(asset, type) {
+  const section = document.getElementById("permission-status-section");
   
-  document.getElementById('detailModal').classList.add('show');
+  if (asset.permissionStatus === null || asset.permissionStatus === undefined) {
+    // 未申请
+    section.innerHTML = `
+      <p>您还未申请访问该资产的权限</p>
+      <button class="btn-primary" onclick="applyPermission(${asset.globalId}, '${type}')">申请访问权限</button>
+    `;
+  } else if (asset.permissionStatus === 0) {
+    // 审核中
+    section.innerHTML = `
+      <p>⏳ 权限申请审核中，请耐心等待...</p>
+    `;
+  } else if (asset.permissionStatus === 1) {
+    // 已通过
+    section.innerHTML = `
+      <p>✅ 权限审核已通过，您可以查看该资产的链上数据</p>
+      <button class="btn-primary" onclick="loadChainData('${type}', '${asset.businessId}')">查看链上数据</button>
+    `;
+  } else if (asset.permissionStatus === 2) {
+    // 已驳回
+    section.innerHTML = `
+      <p>❌ 权限申请已被驳回</p>
+    `;
+  }
+}
+
+// 申请权限
+async function applyPermission(globalId, type) {
+  if (!confirm('确认申请访问该资产的权限吗？')) {
+    return;
+  }
+
+  try {
+    const response = await fetch(`${API_BASE_URL}/org2/permission/apply`, {
+      method: 'POST',
+      headers: {
+        'Content-Type': 'application/json',
+        Authorization: `Bearer ${getToken()}`,
+      },
+      body: JSON.stringify({ globalId })
+    });
+
+    const result = await response.json();
+
+    if (result.success) {
+      alert('✅ ' + result.message);
+      // 重新加载详情
+      viewAssetDetail(type, globalId);
+    } else {
+      alert('❌ ' + result.message);
+    }
+  } catch (error) {
+    console.error("申请权限失败:", error);
+    alert('申请失败: ' + error.message);
+  }
+}
+
+// 加载链上数据
+async function loadChainData(type, businessId) {
+  const section = document.getElementById("chain-data-section");
+  const content = document.getElementById("chain-data-content");
+  
+  section.style.display = "block";
+  content.innerHTML = `
+    <div class="loading">
+      <div class="spinner"></div>
+      <p>正在从区块链加载数据...</p>
+    </div>
+  `;
+
+  try {
+    const response = await fetch(`${API_BASE_URL}/org2/chain-data/${type}/${businessId}`, {
+      headers: {
+        Authorization: `Bearer ${getToken()}`,
+      },
+    });
+
+    const result = await response.json();
+
+    if (result.success) {
+      const chainData = result.data;
+      
+      if (!chainData || chainData.length === 0) {
+        content.innerHTML = `<p>该资产暂无链上数据</p>`;
+        return;
+      }
+
+      // 渲染链上数据
+      let dataHTML = `<div class="chain-data-list">`;
+      chainData.forEach((item, index) => {
+        dataHTML += `
+          <div class="chain-data-item">
+            <h4>记录 #${index + 1}</h4>
+            <pre>${JSON.stringify(item, null, 2)}</pre>
+          </div>
+        `;
+      });
+      dataHTML += `</div>`;
+      
+      content.innerHTML = dataHTML;
+    } else {
+      content.innerHTML = `<p style="color: red;">${result.message}</p>`;
+    }
+  } catch (error) {
+    console.error("加载链上数据失败:", error);
+    content.innerHTML = `<p style="color: red;">加载失败: ${error.message}</p>`;
+  }
+}
+
+// 加载我的权限申请列表
+async function loadMyPermissions() {
+  const tableContent = document.getElementById("table-content");
+  tableContent.innerHTML = `
+    <div class="loading">
+      <div class="spinner"></div>
+      <p>正在加载权限申请...</p>
+    </div>
+  `;
+
+  try {
+    const response = await fetch(`${API_BASE_URL}/org2/permissions`, {
+      headers: {
+        Authorization: `Bearer ${getToken()}`,
+      },
+    });
+
+    const result = await response.json();
+
+    if (result.success && result.data) {
+      renderPermissionsTable(result.data);
+    } else {
+      throw new Error(result.message || '加载失败');
+    }
+  } catch (error) {
+    console.error("加载权限列表失败:", error);
+    tableContent.innerHTML = `
+      <div class="error">
+        <p>❌ 加载失败: ${error.message}</p>
+        <button onclick="loadMyPermissions()">重试</button>
+      </div>
+    `;
+  }
+}
+
+// 渲染权限申请表格
+function renderPermissionsTable(permissions) {
+  const tableContent = document.getElementById("table-content");
+
+  if (permissions.length === 0) {
+    tableContent.innerHTML = `
+      <div class="empty-state">
+        <p>暂无权限申请记录</p>
+      </div>
+    `;
+    return;
+  }
+
+  let tableHTML = `
+    <table class="data-table">
+      <thead>
+        <tr>
+          <th>申请ID</th>
+          <th>资产类型</th>
+          <th>业务编号</th>
+          <th>资产名称</th>
+          <th>状态</th>
+          <th>操作</th>
+        </tr>
+      </thead>
+      <tbody>
+  `;
+
+  permissions.forEach(perm => {
+    const typeName = {
+      'animal': '动物',
+      'lake': '湖泊',
+      'plant': '植物',
+      'air': '空气站'
+    }[perm.assetType] || perm.assetType;
+    
+    const permissionBadge = getPermissionBadge(perm.permissionStatus);
+    
+    tableHTML += `
+      <tr>
+        <td>${perm.id}</td>
+        <td>${typeName}</td>
+        <td>${perm.businessId}</td>
+        <td>${perm.name}</td>
+        <td>${permissionBadge}</td>
+        <td>
+          <button class="btn-view" onclick="viewAssetDetail('${perm.assetType}', ${perm.globalId})">查看详情</button>
+        </td>
+      </tr>
+    `;
+  });
+
+  tableHTML += `
+      </tbody>
+    </table>
+  `;
+
+  tableContent.innerHTML = tableHTML;
+  document.getElementById("pagination").style.display = "none";
 }
 
 // 关闭详情模态窗口
 function closeDetailModal() {
-  document.getElementById('detailModal').classList.remove('show');
+  document.getElementById("detailModal").style.display = "none";
 }
 
-// 显示空状态
-function showEmptyState() {
-  const tableContent = document.getElementById("table-content");
-  tableContent.innerHTML = `
-    <div class="empty-data">
-      <svg fill="none" stroke="currentColor" viewBox="0 0 24 24">
-        <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M20 13V6a2 2 0 00-2-2H6a2 2 0 00-2 2v7m16 0v5a2 2 0 01-2 2H6a2 2 0 01-2-2v-5m16 0h-2.586a1 1 0 00-.707.293l-2.414 2.414a1 1 0 01-.707.293h-3.172a1 1 0 01-.707-.293l-2.414-2.414A1 1 0 006.586 13H4"></path>
-      </svg>
-      <p>暂无链上数据</p>
-    </div>
-  `;
-}
+// 分页控制
+function updatePagination() {
+  const pagination = document.getElementById("pagination");
+  const pageInfo = document.getElementById("page-info");
+  const prevBtn = document.getElementById("prev-btn");
+  const nextBtn = document.getElementById("next-btn");
 
-// 导出数据
-function exportData() {
-  if (filteredData.length === 0) {
-    alert('没有数据可以导出');
+  if (totalPages <= 1) {
+    pagination.style.display = "none";
     return;
   }
 
-  const dataStr = JSON.stringify(filteredData, null, 2);
-  const dataBlob = new Blob([dataStr], { type: 'application/json' });
-  const url = URL.createObjectURL(dataBlob);
-  const link = document.createElement('a');
-  link.href = url;
-  link.download = `chain-data-${currentTab}-${new Date().getTime()}.json`;
-  link.click();
-  URL.revokeObjectURL(url);
+  pagination.style.display = "flex";
+  pageInfo.textContent = `第 ${currentPage} / ${totalPages} 页`;
   
-  alert('数据导出成功！');
+  prevBtn.disabled = currentPage <= 1;
+  nextBtn.disabled = currentPage >= totalPages;
 }
 
-// 格式化日期
-function formatDate(dateString) {
-  if (!dateString) return "-";
-  const date = new Date(dateString);
-  return date.toLocaleString("zh-CN", {
-    year: "numeric",
-    month: "2-digit",
-    day: "2-digit",
-    hour: "2-digit",
-    minute: "2-digit",
-  });
+function prevPage() {
+  if (currentPage > 1) {
+    currentPage--;
+    loadAssets(currentTab);
+  }
 }
 
-// 退出登录
-function logout() {
-  localStorage.removeItem("token");
-  localStorage.removeItem("userId");
-  localStorage.removeItem("institution");
-  window.location.href = "../login.html";
+function nextPage() {
+  if (currentPage < totalPages) {
+    currentPage++;
+    loadAssets(currentTab);
+  }
 }

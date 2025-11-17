@@ -6,16 +6,22 @@ const jwtController = require("../Utils/jwtController");
 // JWT中间件
 const verifyToken = jwtController.verifyTokenMiddleware;
 
-// 查询链上所有数据
-router.get("/chain-data", verifyToken, org2Controller.getChainData);
+// ============== 资产元数据查询 ==============
+// 获取资产列表（分页）
+router.get("/assets", verifyToken, org2Controller.getAllAssets);
 
-// 根据资产ID查询
-router.get("/chain-data/:assetId", verifyToken, org2Controller.getAssetById);
+// 获取单个资产详情
+router.get("/assets/:type/:globalId", verifyToken, org2Controller.getAssetDetail);
 
-// 查询动物轨迹历史
-router.get("/animal-tracks/:animalId", verifyToken, org2Controller.getAnimalTrackHistory);
+// ============== 权限管理 ==============
+// 申请访问权限
+router.post("/permission/apply", verifyToken, org2Controller.applyPermission);
 
-// 查询最新动物位置
-router.get("/animal-tracks/:animalId/latest", verifyToken, org2Controller.getLatestAnimalTrack);
+// 获取我的权限申请列表
+router.get("/permissions", verifyToken, org2Controller.getMyPermissions);
+
+// ============== 链上数据查询（需要权限）==============
+// 获取链上数据
+router.get("/chain-data/:type/:businessId", verifyToken, org2Controller.getChainData);
 
 module.exports = router;

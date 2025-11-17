@@ -18,11 +18,6 @@ router.get("/assets/air-quality", verifyToken, org1Controller.getAirStations);
 // 兼容旧的端点名称
 router.get("/assets/animals", verifyToken, org1Controller.getAnimals);
 
-// ============== 链上数据查询路由 ==============
-router.get("/assets/animals/:animalId/tracks", verifyToken, org1Controller.getAnimalTracks);
-router.get("/assets/plants/:plantId/history", verifyToken, org1Controller.getPlantHistory);
-router.get("/assets/lakes/:lakeId/latest", verifyToken, org1Controller.getLatestLakeData);
-
 // ============== 创建元数据路由 ==============
 router.post("/metadata/animal", verifyToken, org1Controller.createAnimalMetadata);
 router.get("/metadata/animal/:animalID", verifyToken, org1Controller.getAnimalMetadata);
