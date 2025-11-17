@@ -18,7 +18,7 @@
              * 恢复为山水画背景，并保持 0.2 的蒙版透明度
             */
             background: linear-gradient(rgba(0, 0, 0, 0.2), rgba(0, 0, 0, 0.2)),
-                url('1.jpg') center/cover no-repeat fixed;
+                url('./pic/1.jpg') center/cover no-repeat fixed;
             font-family: 'Segoe UI', Tahoma, Geneva, Verdana, sans-serif;
             color: #e0f7ff;
             overflow: hidden;
@@ -126,7 +126,7 @@
         #blockchain-image-window {
             width: 100%; /* 占据卡片宽度 */
             height: 180px; /* 固定高度，可根据需要调整 */
-            background-image: url('2.png');
+            background-image: url('./pic/2.png');
             background-size: contain; /* 确保图片完整显示 */
             background-repeat: no-repeat;
             background-position: center;
@@ -401,18 +401,11 @@
                 // 根据机构跳转对应页面
                 if (data.institution === 'org1') {
                     window.location.href = "./provider/index.html";
-<<<<<<< HEAD
-                } else if (data.institution === 'org2') {
-                    window.location.href = "./receiver/index.html";
-                } else if (data.institution === 'org3') {
-                    console.log('开始跳转');
-=======
                 }
                 else if (data.institution == 'org2') {
                     window.location.href = "./receiver/index.html";
                 }
                 else if (data.institution == 'org3') {
->>>>>>> 30013c376d2c8bce50544bdc70cab2e5549cc3d0
                     window.location.href = "./regulator/index.html";
                 }
             } catch (err) {

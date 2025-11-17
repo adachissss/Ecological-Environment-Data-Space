@@ -211,142 +211,6 @@ const getPlants = async (req, res) => {
 };
 
 /**
-<<<<<<< HEAD
- * 获取指定动物的链上轨迹记录
- * GET /org1/assets/animals/:animalId/tracks
- */
-const getAnimalTracks = async (req, res) => {
-  let gateway;
-  try {
-    const user = jwtUtil.parseUserFromToken(req);
-
-    if (user.institution !== "org1") {
-      return res.status(403).json({ message: "仅数据提供方(Org1)可访问" });
-    }
-
-    const { animalId } = req.params;
-    const { startDate, endDate } = req.query;
-
-    // 连接到区块链
-    const { contract, gateway: gw } = await connectToNetwork(
-      user.userId,
-      user.institution
-    );
-    gateway = gw;
-
-    // 查询链上数据
-    const result = await contract.evaluateTransaction(
-      "GetAnimalTrackByDateRange",
-      animalId,
-      startDate || "2020-01-01",
-      endDate || new Date().toISOString().split("T")[0]
-    );
-
-    const tracks = JSON.parse(result.toString());
-
-    res.json({
-      message: "获取成功",
-      data: tracks,
-    });
-  } catch (error) {
-    console.error("获取动物轨迹失败:", error);
-    res.status(500).json({ message: error.message || "服务器错误" });
-  } finally {
-    if (gateway) {
-      gateway.disconnect();
-    }
-  }
-};
-
-/**
- * 获取指定植物的链上记录
- * GET /org1/assets/plants/:plantId/history
- */
-const getPlantHistory = async (req, res) => {
-  let gateway;
-  try {
-    const user = jwtUtil.parseUserFromToken(req);
-
-    if (user.institution !== "org1") {
-      return res.status(403).json({ message: "仅数据提供方(Org1)可访问" });
-    }
-
-    const { plantId } = req.params;
-    const { startDate, endDate } = req.query;
-
-    const { contract, gateway: gw } = await connectToNetwork(
-      user.userId,
-      user.institution
-    );
-    gateway = gw;
-
-    const result = await contract.evaluateTransaction(
-      "GetPlantHistory",
-      plantId,
-      startDate || "2020-01-01",
-      endDate || new Date().toISOString().split("T")[0]
-    );
-
-    const history = JSON.parse(result.toString());
-
-    res.json({
-      message: "获取成功",
-      data: history,
-    });
-  } catch (error) {
-    console.error("获取植物历史失败:", error);
-    res.status(500).json({ message: error.message || "服务器错误" });
-  } finally {
-    if (gateway) {
-      gateway.disconnect();
-    }
-  }
-};
-
-/**
- * 获取指定湖泊的最新链上数据
- * GET /org1/assets/lakes/:lakeId/latest
- */
-const getLatestLakeData = async (req, res) => {
-  let gateway;
-  try {
-    const user = jwtUtil.parseUserFromToken(req);
-
-    if (user.institution !== "org1") {
-      return res.status(403).json({ message: "仅数据提供方(Org1)可访问" });
-    }
-
-    const { lakeId } = req.params;
-
-    const { contract, gateway: gw } = await connectToNetwork(
-      user.userId,
-      user.institution
-    );
-    gateway = gw;
-
-    const result = await contract.evaluateTransaction(
-      "GetLatestLakeData",
-      lakeId
-    );
-    const lakeData = JSON.parse(result.toString());
-
-    res.json({
-      message: "获取成功",
-      data: lakeData,
-    });
-  } catch (error) {
-    console.error("获取湖泊数据失败:", error);
-    res.status(500).json({ message: error.message || "服务器错误" });
-  } finally {
-    if (gateway) {
-      gateway.disconnect();
-    }
-  }
-};
-
-/**
-=======
->>>>>>> 30013c376d2c8bce50544bdc70cab2e5549cc3d0
  * 创建动物轨迹（直接上链）
  * POST /org1/chain/animal-track
  */
@@ -975,17 +839,6 @@ const createAirMetadata = async (req, res) => {
 
     const { stationID, stationName } = req.body;
 
-<<<<<<< HEAD
-    if (!airID || !airName) {
-      return res
-        .status(400)
-        .json({ success: false, message: "缺少必填字段：airID, airName" });
-    }
-
-    const [existing] = await Pool.query("SELECT * FROM Air WHERE airID = ?", [
-      airID,
-    ]);
-=======
     if (!stationID || !stationName) {
       return res.status(400).json({ success: false, message: "缺少必填字段：stationID, stationName" });
     }
@@ -994,7 +847,6 @@ const createAirMetadata = async (req, res) => {
       "SELECT * FROM Air WHERE airID = ?",
       [stationID]
     );
->>>>>>> 30013c376d2c8bce50544bdc70cab2e5549cc3d0
 
     if (existing.length > 0) {
       return res
@@ -1109,16 +961,7 @@ module.exports = {
   getLakes,
   getPlants,
   getAirStations,
-<<<<<<< HEAD
 
-  // 链上数据查询
-  getAnimalTracks,
-  getPlantHistory,
-  getLatestLakeData,
-
-=======
-  
->>>>>>> 30013c376d2c8bce50544bdc70cab2e5549cc3d0
   // 创建元数据
   createAnimalMetadata,
   getAnimalMetadata,

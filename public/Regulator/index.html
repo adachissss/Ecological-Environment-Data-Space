@@ -150,6 +150,21 @@
         flex-wrap: wrap;
         gap: 15px;
     }
+
+    #plantHistoryPanel.modal {
+        left: auto !important;
+        /* 干掉 left: 0 */
+        width: 380px !important;
+        /* 干掉 width: 100% */
+        height: 100vh !important;
+        /* 保持全高 */
+        right: 0 !important;
+        /* 强制贴右 */
+        transform: none !important;
+        /* 防止被其他 transform 影响 */
+        border-radius: 0;
+        /* 可选：去掉圆角，更像侧边栏 */
+    }
 </style>
 
 <body>
@@ -196,7 +211,7 @@
         </div>
     </div>
 
-    <!-- 模态框 -->
+    <!-- 通用模态框 -->
     <div class="modal fade" id="historyModal" tabindex="-1" aria-labelledby="historyModalLabel" aria-hidden="true">
         <div class="modal-dialog">
             <div class="modal-content">
@@ -225,6 +240,48 @@
             </div>
         </div>
     </div>
+
+    <!-- 动物历史查询模态框 -->
+    <div class="modal fade" id="animalHistoryModal" tabindex="-1" aria-labelledby="animalHistoryModalLabel"
+        aria-hidden="true">
+        <div class="modal-dialog">
+            <div class="modal-content">
+                <div class="modal-header">
+                    <h5 class="modal-title" id="animalHistoryModalLabel">查询动物历史记录</h5>
+                    <button type="button" class="btn-close" data-bs-dismiss="modal" aria-label="Close"></button>
+                </div>
+                <div class="modal-body">
+                    <form id="animalHistoryForm">
+                        <div class="mb-3">
+                            <label for="animalEntityId" class="form-label">动物ID</label>
+                            <input type="text" class="form-control" id="animalEntityId" placeholder="请输入动物ID" required>
+                        </div>
+                        <div class="mb-3">
+                            <label for="animalStartDate" class="form-label">选择日期</label>
+                            <input type="date" class="form-control" id="animalStartDate" required>
+                        </div>
+                        <button type="submit" class="btn btn-primary">查询</button>
+                    </form>
+                    <div id="animalHistoryResult" style="margin-top: 20px;"></div>
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <!-- 右侧显示植物历史记录的模态框 -->
+    <div id="plantHistoryPanel" class="modal" tabindex="-1">
+        <div class="modal-content" style="padding: 20px;">
+            <!-- 添加关闭按钮 -->
+            <button id="closePlantHistory" class="btn btn-close"
+                style="position: absolute; top: 10px; right: 10px; background: transparent; border: none; font-size: 1.5em;">&times;</button>
+            <h5>植物历史记录</h5>
+            <h6 id="plantInfo"></h6>
+            <div id="plantHistoryDetails"></div>
+        </div>
+    </div>
+
+
+
 
     <script type="text/javascript">
         // 获取 token
@@ -272,7 +329,7 @@
         const marker = new AMap.Marker({
             position: [centerLng, centerLat], // 中心坐标
             title: '指定中心坐标',
-            icon: "https://webapi.amap.com/theme/v1.3/markers/n/mark_b.png"
+            icon: "https://webapi.amap.com/theme/v1.3/markers/n/mark_r.png"//r红色
         });
         marker.setMap(map);
 
@@ -306,9 +363,13 @@
                     <p>状态: ${animal.status}</p>
                 `;
                 card.addEventListener('click', () => {
-                    document.getElementById('entityId').value = animal.animalID;
-                    new bootstrap.Modal(document.getElementById('historyModal')).show();
-                    QUERYCHAINAPI = "getHistryAnimalTrack";
+                    document.getElementById('animalEntityId').value = animal.animalID;
+                    // 设置开始日期为当前日期（或其它默认日期）
+                    const today = new Date().toISOString().split('T')[0];
+                    document.getElementById('animalStartDate').value = today; // 设置为今天
+                    document.getElementById('animalHistoryResult').innerHTML = '';  // 清空历史记录
+                    // 打开模态框
+                    new bootstrap.Modal(document.getElementById('animalHistoryModal')).show();
                 });
                 animalList.appendChild(card);
             });
@@ -327,6 +388,8 @@
                 card.addEventListener('click', () => {
                     document.getElementById('entityId').value = lake.lakeID;
                     QUERYCHAINAPI = "getHistryLake";
+                    document.getElementById('historyResult').innerHTML = ``;
+
                     new bootstrap.Modal(document.getElementById('historyModal')).show();
                 });
                 lakeList.appendChild(card);
@@ -347,8 +410,10 @@
                         <p>species:${plant.species}</p>
                     `;
                     card.addEventListener('click', () => {
-                        document.getElementById('entityId').value = plant.id;
+                        document.getElementById('entityId').value = plant.plantID;
                         QUERYCHAINAPI = "getHistryPlant";
+                        document.getElementById('historyResult').innerHTML = ``;
+
                         new bootstrap.Modal(document.getElementById('historyModal')).show();
                     });
                     plantList.appendChild(card);
@@ -374,24 +439,30 @@
             }
         }
 
-        // 查询历史数据的表单提交事件-旧
         document.getElementById('historyForm').addEventListener('submit', async (e) => {
             e.preventDefault();
 
             const entityId = document.getElementById('entityId').value;
-            const startDate = document.getElementById('startDate').value;
+            let startDate = document.getElementById('startDate').value;
             let endDate = document.getElementById('endDate').value;
+
             if (!entityId || !startDate || !endDate) {
                 alert("请填写完整信息");
                 return;
             }
-            if (startDate === endDate) {
-                const date = new Date(endDate);
-                date.setDate(date.getDate() + 1);  // 加一天
-                endDate = date.toISOString().split('T')[0];  // 转成 YYYY-MM-DD
-            }
 
-            const response = await fetch(`${window.location.origin}/org3/getHistryAnimalTrack`, {
+            // 设置 startDate 为当天的 00:00:00
+            const startOfDay = new Date(startDate);
+            startOfDay.setHours(0, 0, 0, 0);  // 设置为当天的开始（00:00:00）
+            startDate = startOfDay.toISOString();  // 转换为 ISO 格式
+
+            // 设置 endDate 为当天的 23:59:59
+            const endOfDay = new Date(endDate);
+            endOfDay.setHours(23, 59, 59, 999);  // 设置为当天的结束（23:59:59）
+            endDate = endOfDay.toISOString();  // 转换为 ISO 格式
+
+            // 发送请求
+            const response = await fetch(`${window.location.origin}/org3/${QUERYCHAINAPI}`, {
                 method: 'POST',
                 headers: {
                     'Content-Type': 'application/json',
@@ -401,159 +472,159 @@
             });
 
             const result = await response.json();
+            document.getElementById('historyResult').innerHTML = `<p>查询成功！共 ${result.data.length} 条历史记录</p>`;
+            if (QUERYCHAINAPI === "getHistryLake") {
+                new bootstrap.Modal(document.getElementById('historyModal')).hide();
+            } else if (QUERYCHAINAPI === "getHistryPlant") {
+                new bootstrap.Modal(document.getElementById('historyModal')).hide();
+
+                // 显示植物历史记录的详细信息面板
+                document.getElementById('plantHistoryPanel').style.display = 'block';
+
+                const plantHistoryDetails = document.getElementById('plantHistoryDetails');
+                const plantInfo = document.getElementById('plantInfo');
+                // 清除之前的标记
+                clearPreviousTrack();
+
+                // 只渲染第一个植物的标记
+                let plantAdded = false;  // 用来判断是否已经渲染植物标记
+
+                result.data.forEach((item, index) => {
+                    const { latitude, longitude, species, growthStatus, growthStage, environmentConditions, timestamp, plantID } = item;
+
+                    // 渲染植物的记录到右侧面板
+                    const recordDiv = document.createElement('div');
+                    recordDiv.classList.add('mb-3', 'card');
+                    recordDiv.style.width = '100%';
+                    recordDiv.innerHTML = `
+                        <div class="card-body">
+                        <p><strong>生长状态:</strong> ${growthStatus}</p>
+                        <p><strong>生长阶段:</strong> ${growthStage}</p>
+                        <p><strong>环境条件:</strong></p>
+                        <ul>
+                            <li>温度: ${environmentConditions.temperature}°C</li>
+                            <li>湿度: ${environmentConditions.humidity}%</li>
+                        </ul>
+                        <p><strong>记录时间:</strong> ${new Date(timestamp).toLocaleString()}</p>
+                    `;
+
+                    // 将记录信息添加到右侧面板中
+                    plantHistoryDetails.appendChild(recordDiv);
+
+                    // 如果是第一条记录，则添加标记
+                    if (!plantAdded) {
+                        plantInfo.innerHTML = `植物ID: ${plantID}<br>物种: ${species}`;
+
+                        const position = [parseFloat(longitude), parseFloat(latitude)]; // 经纬度反转： [longitude, latitude]
+
+                        // 添加标记
+                        const marker = new AMap.Marker({
+                            position: position,  // 经纬度
+                            title: `植物ID: ${plantID}，物种: ${species}`,
+                            icon: "https://webapi.amap.com/theme/v1.3/markers/n/mark_b.png"  // 绿色标记
+                        });
+
+                        // 将标记添加到地图上
+                        marker.setMap(map);
+                        currentMarkers.push(marker); // 保存当前的标记
+                        plantAdded = true; // 标记已添加
+                    }
+                });
+
+                // 自动缩放到最佳视野，确保所有标记都在视野内
+                map.setFitView(currentMarkers);
+
+                // 点击关闭按钮，隐藏右侧面板
+                document.getElementById('closePlantHistory').addEventListener('click', () => {
+                    document.getElementById('plantHistoryPanel').style.display = 'none';
+                    document.getElementById('plantHistoryDetails').innerHTML = ''; // 清空历史记录
+                    // 清除植物标记
+                    clearPreviousTrack();
+                });
+            }
+
+
 
         });
-        // document.getElementById('historyForm').addEventListener('submit', async (e) => {
-        //     e.preventDefault();
-
-        //     const entityId = document.getElementById('entityId').value.trim();
-        //     const startDate = document.getElementById('startDate').value;
-        //     let endDate = document.getElementById('endDate').value;
-
-        //     if (!entityId || !startDate || !endDate) {
-        //         alert("请填写完整信息");
-        //         return;
-        //     }
-
-        //     // 自动包含整天
-        //     if (startDate === endDate) {
-        //         const date = new Date(endDate);
-        //         date.setDate(date.getDate() + 1);
-        //         endDate = date.toISOString().split('T')[0];
-        //     }
-
-        //     try {
-        //         const response = await fetch(`http://localhost:5000/org3/${QUERYCHAINAPI}`, {
-        //             method: 'POST',
-        //             headers: {
-        //                 'Content-Type': 'application/json',
-        //                 'Authorization': `Bearer ${getToken()}`,  // 建议统一用大写 Authorization
-        //             },
-        //             body: JSON.stringify({ assetID: entityId, startDate, endDate })
-        //         });
-
-        //         const result = await response.json();
-
-        //         const resultDiv = document.getElementById('historyResult');
-
-        //         if (!result.ok) {
-        //             resultDiv.innerHTML = `<p style="color:red;">查询失败：${result.message}</p>`;
-        //             return;
-        //         }
-
-        //         const tracks = result.data || [];
-        //         if (tracks.length === 0) {
-        //             resultDiv.innerHTML = "<p style='color:orange;'>该时间段暂无轨迹数据</p>";
-        //             clearPreviousTrack();
-        //             return;
-        //         }
-
-        //         // ========== 成功拿到数据，开始画地图轨迹 ==========
-        //         clearPreviousTrack();  // 先清除旧的
-
-        //         const points = [];
-        //         const timestamps = [];
-
-        //         tracks.forEach((item, index) => {
-        //             const lng = item.longitude;
-        //             const lat = item.latitude;
-        //             const time = item.timestamp;
-
-        //             points.push([lng, lat]);
-        //             timestamps.push(time);
-
-        //             // 添加标记（用数字标记顺序）
-        //             const marker = new AMap.Marker({
-        //                 position: [lng, lat],
-        //                 title: `${item.animalID || item.lakeID || '点'} ${new Date(time).toLocaleString()}`,
-        //                 label: {
-        //                     content: `${index + 1}`,
-        //                     direction: 'top'
-        //                 },
-        //                 icon: index === 0
-        //                     ? 'https://webapi.amap.com/theme/v1.3/markers/n/mark_r.png'  // 起点绿色
-        //                     : index === tracks.length - 1
-        //                         ? 'https://webapi.amap.com/theme/v1.3/markers/n/mark_g.png'  // 终点红色
-        //                         : undefined
-        //             });
-        //             marker.setMap(map);
-        //             currentMarkers.push(marker);
-        //         });
-
-        //         // 绘制轨迹折线（蓝色带动画）
-        //         currentPolyline = new AMap.Polyline({
-        //             path: points,
-        //             isOutline: false,
-        //             outlineColor: '#ffeeee',
-        //             borderWeight: 2,
-        //             strokeColor: '#409EFF',
-        //             strokeOpacity: 0.9,
-        //             strokeWeight: 5,
-        //             strokeStyle: 'solid',
-        //             strokeDasharray: [10, 5],
-        //             lineJoin: 'round',
-        //             lineCap: 'round',
-        //             zIndex: 50,
-        //             showDir: true  // 显示方向箭头（超酷！）
-        //         });
-        //         currentPolyline.setMap(map);
-
-        //         // 添加行驶动画（小车沿着轨迹跑）
-        //         const passedPolyline = new AMap.Polyline({
-        //             map: map,
-        //             path: points,
-        //             strokeColor: '#AF5',   // 经过的轨迹变绿色
-        //             strokeWeight: 6,
-        //         });
-
-        //         const markerCar = new AMap.Marker({
-        //             map: map,
-        //             position: points[0],
-        //             icon: 'https://webapi.amap.com/images/car.png',
-        //             offset: new AMap.Pixel(-26, -13),
-        //             autoRotation: true,
-        //             zIndex: 100
-        //         });
-
-        //         // 开始动画
-        //         markerCar.moveAlong(points, {
-        //             duration: 400,   // 每段速度（越小越快）
-        //             autoRotation: true
-        //         });
-
-        //         // 动画过程中更新已经过的线
-        //         markerCar.on('moving', function (e) {
-        //             passedPolyline.setPath(e.passedPath);
-        //         });
-
-        //         // 动画结束后
-        //         markerCar.on('moveend', () => {
-        //             console.log("轨迹播放完成");
-        //         });
-
-        //         currentMarkers.push(markerCar);
-
-        //         // 自动缩放到最佳视野
-        //         map.setFitView([...currentMarkers, currentPolyline]);
-
-        //         // 显示统计信息
-        //         const timeRange = `${new Date(tracks[0].timestamp).toLocaleString()} ~ ${new Date(tracks[tracks.length - 1].timestamp).toLocaleString()}`;
-        //         resultDiv.innerHTML = `
-        //     <div style="background:#f0f8ff;padding:10px;border-radius:8px;">
-        //         <p><strong>查询成功！共 ${tracks.length} 条轨迹点</strong></p>
-        //         <p>时间范围：${timeRange}</p>
-        //         <p style="color:#409EFF;">轨迹已在地图上显示（带行驶动画）</p>
-        //     </div>
-        // `;
-
-        //     } catch (err) {
-        //         console.error(err);
-        //         document.getElementById('historyResult').innerHTML = `<p style="color:red;">请求异常：${err.message}</p>`;
-        //     }
-        // });
 
 
-        // Tab 切换逻辑
+        document.getElementById('animalHistoryForm').addEventListener('submit', async (e) => {
+            e.preventDefault();
+
+            const entityId = document.getElementById('animalEntityId').value;
+            const startDate = document.getElementById('animalStartDate').value;
+
+            if (!entityId || !startDate) {
+                alert("请填写完整信息");
+                return;
+            }
+
+            // 设置日期范围：当天的开始到当天的结束
+            const startOfDay = new Date(startDate);
+            startOfDay.setHours(0, 0, 0, 0);  // 设置为当天的开始（00:00:00）
+
+            const endOfDay = new Date(startDate);
+            endOfDay.setHours(23, 59, 59, 999);  // 设置为当天的结束（23:59:59）
+
+            // 将日期转换为 ISO 字符串
+            const startDateISO = startOfDay.toISOString();
+            const endDateISO = endOfDay.toISOString();
+
+            // 发送请求
+            const response = await fetch(`${window.location.origin}/org3/getHistryAnimalTrack`, {
+                method: 'POST',
+                headers: {
+                    'Content-Type': 'application/json',
+                    "authorization": `Bearer ${getToken()}`,
+                },
+                body: JSON.stringify({ assetID: entityId, startDate: startDateISO, endDate: endDateISO })
+            });
+
+            const result = await response.json();
+
+            if (result.ok) {
+                // 在这里显示查询结果
+                document.getElementById('animalHistoryResult').innerHTML = `<p>查询成功！共 ${result.data.length} 条历史记录</p>`;
+
+                new bootstrap.Modal(document.getElementById('animalHistoryModal')).hide();
+
+                // 清除地图上的旧标记
+                clearPreviousTrack();
+
+                // 添加每个标记，并为每个标记设置延时
+                result.data.forEach((item, index) => {
+                    const { latitude, longitude, timestamp } = item;
+                    const position = [longitude, latitude]; // 经纬度反转： [longitude, latitude]
+
+                    // 延时处理：每个标记的延时间为 index * 500ms
+                    setTimeout(() => {
+                        // 创建标记
+                        const marker = new AMap.Marker({
+                            position: position,  // 经纬度
+                            title: `动物ID: ${item.animalID}，时间: ${new Date(timestamp).toLocaleString()}`,
+                            icon: "https://webapi.amap.com/theme/v1.3/markers/n/mark_b.png"
+                        });
+
+                        // 将标记添加到地图上
+                        marker.setMap(map);
+                        currentMarkers.push(marker); // 保存当前的标记
+
+                        // 每个点展示完后重新调整视图
+                        if (index === result.data.length - 1) {
+                            map.setFitView(currentMarkers);
+                        }
+                    }, index * 1000);  // 设置延时，1000ms为每个标记的间隔时间
+                });
+
+
+
+            } else {
+                document.getElementById('animalHistoryResult').innerHTML = `<p style="color:red;">查询失败：${result.message}</p>`;
+            }
+        });
+
+
+
         document.querySelectorAll('.tab').forEach(tab => {
             tab.addEventListener('click', () => {
                 // 移除所有 tab 的 active 类
