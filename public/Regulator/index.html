@@ -144,6 +144,12 @@
         margin-bottom: 10px;
         color: #409eff;
     }
+
+    .List {
+        display: flex;
+        flex-wrap: wrap;
+        gap: 15px;
+    }
 </style>
 
 <body>
@@ -171,17 +177,17 @@
     <div id="main-container">
         <!-- 动物轨迹卡片栏 -->
         <div class="asset-card" id="animalCard">
-            <div id="animalList"></div>
+            <div id="animalList" class="List"></div>
         </div>
 
         <!-- 植物卡片栏 -->
         <div class="asset-card" id="plantCard">
-            <div id="plantList"></div>
+            <div id="plantList" class="List"></div>
         </div>
 
         <!-- 湖泊卡片栏 -->
         <div class="asset-card" id="lakeCard">
-            <div id="lakeList"></div>
+            <div id="lakeList" class="List"></div>
         </div>
 
         <!-- 空气质量卡片栏 -->
@@ -221,10 +227,33 @@
     </div>
 
     <script type="text/javascript">
+        // 获取 token
+        function getToken() {
+            return localStorage.getItem("token");
+        }
+
         let QUERYCHAINAPI;
 
+        //中心维度
         const centerLng = 106.386636; // 经度
         const centerLat = 29.835987; // 纬度
+
+        let currentMarkers = [];    // 保存本次查询的点标记
+        let currentPolyline = null; // 保存本次查询的折线
+
+        // 清除上一次查询的轨迹（每次查询前调用）
+        function clearPreviousTrack() {
+            // 清除所有标记
+            if (currentMarkers.length > 0) {
+                map.remove(currentMarkers);
+                currentMarkers = [];
+            }
+            // 清除折线
+            if (currentPolyline) {
+                map.remove(currentPolyline);
+                currentPolyline = null;
+            }
+        }
 
         var map = new AMap.Map('map-container', {
             resizeEnable: true,
@@ -248,14 +277,20 @@
         marker.setMap(map);
 
         // 获取数据并渲染
-        fetch("http://localhost:5000/org3/getAllRecords")
+        fetch("http://localhost:5000/org3/getAllRecords", {
+            method: 'GET',
+            headers: {
+                'Content-Type': 'application/json',
+                "authorization": `Bearer ${getToken()}`,
+            },
+        })
             .then(response => response.json())
             .then(data => {
                 if (data.ok) {
                     renderAnimalData(data.data.animals);
                     renderLakeData(data.data.lakes);
                     renderPlantData(data.data.plants);
-                    renderAirQualityData([]);
+                    renderAirQualityData(data.data.airs);
                 }
             })
             .catch(error => console.error('Error fetching data:', error));
@@ -308,8 +343,9 @@
                     const card = document.createElement('div');
                     card.className = 'card';
                     card.innerHTML = `
-                        <div class="card-title">${plant.name}</div>
-                        <p>ID: ${plant.id}</p>
+                        <div class="card-title">${plant.plantName}</div>
+                        <p>ID: ${plant.plantID}</p>
+                        <p>species:${plant.species}</p>
                     `;
                     card.addEventListener('click', () => {
                         document.getElementById('entityId').value = plant.id;
@@ -331,32 +367,192 @@
                     card.className = 'card';
                     card.innerHTML = `
                         <div class="card-title">空气质量数据</div>
-                        <p>等级: ${item.level}</p>
+                        <p>ID: ${item.airID}</p>
+                        <p>airName: ${item.airName}</p>
                     `;
                     airQualityList.appendChild(card);
                 });
             }
         }
 
-        // 查询历史数据的表单提交事件
+        // 查询历史数据的表单提交事件-旧
         document.getElementById('historyForm').addEventListener('submit', async (e) => {
             e.preventDefault();
 
             const entityId = document.getElementById('entityId').value;
             const startDate = document.getElementById('startDate').value;
-            const endDate = document.getElementById('endDate').value;
+            let endDate = document.getElementById('endDate').value;
+            if (!entityId || !startDate || !endDate) {
+                alert("请填写完整信息");
+                return;
+            }
+            if (startDate === endDate) {
+                const date = new Date(endDate);
+                date.setDate(date.getDate() + 1);  // 加一天
+                endDate = date.toISOString().split('T')[0];  // 转成 YYYY-MM-DD
+            }
 
             const response = await fetch(`http://localhost:5000/org3/${QUERYCHAINAPI}`, {
                 method: 'POST',
                 headers: {
-                    'Content-Type': 'application/json'
+                    'Content-Type': 'application/json',
+                    "authorization": `Bearer ${getToken()}`,
                 },
-                body: JSON.stringify({ animalID: entityId, startDate, endDate })
+                body: JSON.stringify({ assetID: entityId, startDate, endDate })
             });
 
             const result = await response.json();
-            document.getElementById('historyResult').innerHTML = JSON.stringify(result, null, 2);
+
         });
+        // document.getElementById('historyForm').addEventListener('submit', async (e) => {
+        //     e.preventDefault();
+
+        //     const entityId = document.getElementById('entityId').value.trim();
+        //     const startDate = document.getElementById('startDate').value;
+        //     let endDate = document.getElementById('endDate').value;
+
+        //     if (!entityId || !startDate || !endDate) {
+        //         alert("请填写完整信息");
+        //         return;
+        //     }
+
+        //     // 自动包含整天
+        //     if (startDate === endDate) {
+        //         const date = new Date(endDate);
+        //         date.setDate(date.getDate() + 1);
+        //         endDate = date.toISOString().split('T')[0];
+        //     }
+
+        //     try {
+        //         const response = await fetch(`http://localhost:5000/org3/${QUERYCHAINAPI}`, {
+        //             method: 'POST',
+        //             headers: {
+        //                 'Content-Type': 'application/json',
+        //                 'Authorization': `Bearer ${getToken()}`,  // 建议统一用大写 Authorization
+        //             },
+        //             body: JSON.stringify({ assetID: entityId, startDate, endDate })
+        //         });
+
+        //         const result = await response.json();
+
+        //         const resultDiv = document.getElementById('historyResult');
+
+        //         if (!result.ok) {
+        //             resultDiv.innerHTML = `<p style="color:red;">查询失败：${result.message}</p>`;
+        //             return;
+        //         }
+
+        //         const tracks = result.data || [];
+        //         if (tracks.length === 0) {
+        //             resultDiv.innerHTML = "<p style='color:orange;'>该时间段暂无轨迹数据</p>";
+        //             clearPreviousTrack();
+        //             return;
+        //         }
+
+        //         // ========== 成功拿到数据，开始画地图轨迹 ==========
+        //         clearPreviousTrack();  // 先清除旧的
+
+        //         const points = [];
+        //         const timestamps = [];
+
+        //         tracks.forEach((item, index) => {
+        //             const lng = item.longitude;
+        //             const lat = item.latitude;
+        //             const time = item.timestamp;
+
+        //             points.push([lng, lat]);
+        //             timestamps.push(time);
+
+        //             // 添加标记（用数字标记顺序）
+        //             const marker = new AMap.Marker({
+        //                 position: [lng, lat],
+        //                 title: `${item.animalID || item.lakeID || '点'} ${new Date(time).toLocaleString()}`,
+        //                 label: {
+        //                     content: `${index + 1}`,
+        //                     direction: 'top'
+        //                 },
+        //                 icon: index === 0
+        //                     ? 'https://webapi.amap.com/theme/v1.3/markers/n/mark_r.png'  // 起点绿色
+        //                     : index === tracks.length - 1
+        //                         ? 'https://webapi.amap.com/theme/v1.3/markers/n/mark_g.png'  // 终点红色
+        //                         : undefined
+        //             });
+        //             marker.setMap(map);
+        //             currentMarkers.push(marker);
+        //         });
+
+        //         // 绘制轨迹折线（蓝色带动画）
+        //         currentPolyline = new AMap.Polyline({
+        //             path: points,
+        //             isOutline: false,
+        //             outlineColor: '#ffeeee',
+        //             borderWeight: 2,
+        //             strokeColor: '#409EFF',
+        //             strokeOpacity: 0.9,
+        //             strokeWeight: 5,
+        //             strokeStyle: 'solid',
+        //             strokeDasharray: [10, 5],
+        //             lineJoin: 'round',
+        //             lineCap: 'round',
+        //             zIndex: 50,
+        //             showDir: true  // 显示方向箭头（超酷！）
+        //         });
+        //         currentPolyline.setMap(map);
+
+        //         // 添加行驶动画（小车沿着轨迹跑）
+        //         const passedPolyline = new AMap.Polyline({
+        //             map: map,
+        //             path: points,
+        //             strokeColor: '#AF5',   // 经过的轨迹变绿色
+        //             strokeWeight: 6,
+        //         });
+
+        //         const markerCar = new AMap.Marker({
+        //             map: map,
+        //             position: points[0],
+        //             icon: 'https://webapi.amap.com/images/car.png',
+        //             offset: new AMap.Pixel(-26, -13),
+        //             autoRotation: true,
+        //             zIndex: 100
+        //         });
+
+        //         // 开始动画
+        //         markerCar.moveAlong(points, {
+        //             duration: 400,   // 每段速度（越小越快）
+        //             autoRotation: true
+        //         });
+
+        //         // 动画过程中更新已经过的线
+        //         markerCar.on('moving', function (e) {
+        //             passedPolyline.setPath(e.passedPath);
+        //         });
+
+        //         // 动画结束后
+        //         markerCar.on('moveend', () => {
+        //             console.log("轨迹播放完成");
+        //         });
+
+        //         currentMarkers.push(markerCar);
+
+        //         // 自动缩放到最佳视野
+        //         map.setFitView([...currentMarkers, currentPolyline]);
+
+        //         // 显示统计信息
+        //         const timeRange = `${new Date(tracks[0].timestamp).toLocaleString()} ~ ${new Date(tracks[tracks.length - 1].timestamp).toLocaleString()}`;
+        //         resultDiv.innerHTML = `
+        //     <div style="background:#f0f8ff;padding:10px;border-radius:8px;">
+        //         <p><strong>查询成功！共 ${tracks.length} 条轨迹点</strong></p>
+        //         <p>时间范围：${timeRange}</p>
+        //         <p style="color:#409EFF;">轨迹已在地图上显示（带行驶动画）</p>
+        //     </div>
+        // `;
+
+        //     } catch (err) {
+        //         console.error(err);
+        //         document.getElementById('historyResult').innerHTML = `<p style="color:red;">请求异常：${err.message}</p>`;
+        //     }
+        // });
+
 
         // Tab 切换逻辑
         document.querySelectorAll('.tab').forEach(tab => {

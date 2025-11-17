@@ -4,6 +4,7 @@ const {
   getHistryPlant,
   getHistryLake,
 } = require("./chainController");
+const jwtUtil = require("../Utils/jwtController");
 module.exports = {
   /** 获取 Animal 表 */
   async getAllAnimalRecords(req, res) {
@@ -79,6 +80,7 @@ module.exports = {
       const [animals] = await connection.query("SELECT * FROM Animal");
       const [lakes] = await connection.query("SELECT * FROM Lake");
       const [plants] = await connection.query("SELECT * FROM Plant");
+      const [airs] = await connection.query("SELECT * FROM Air");
       connection.release();
 
       res.json({
@@ -88,6 +90,7 @@ module.exports = {
           animals,
           lakes,
           plants,
+          airs,
         },
       });
     } catch (error) {
@@ -124,6 +127,11 @@ module.exports = {
   },
 
   async getHistryAnimalTrack(req, res) {
+    console.log("接收到请求");
+    const user = jwtUtil.parseUserFromToken(req);
+    let userId = user.userId;
+    let institution = user.institution;
+
     const { assetID, startDate, endDate } = req.body;
     if (!assetID || !startDate || !endDate) {
       return res
@@ -131,8 +139,6 @@ module.exports = {
         .json({ ok: false, message: "animalID, startDate, endDate 不能为空" });
     }
 
-    let userId = "adachi03";
-    let institution = "Org3";
     try {
       const animalID = assetID;
       const historyData = await getHistryAnimalTrack(
@@ -158,10 +164,11 @@ module.exports = {
   },
 
   async getHistryPlant(req, res) {
+    const user = jwtUtil.parseUserFromToken(req);
+    let userId = user.userId;
+    let institution = user.institution;
+
     const { assetID, startDate, endDate } = req.body;
-    
-    let userId = "adachi03";
-    let institution = "Org3";
 
     if (!assetID || !startDate || !endDate) {
       return res
@@ -171,7 +178,13 @@ module.exports = {
 
     try {
       const plantID = assetID;
-      const historyData = await getHistryPlant(plantID, startDate, endDate, userId, institution);
+      const historyData = await getHistryPlant(
+        plantID,
+        startDate,
+        endDate,
+        userId,
+        institution
+      );
       res.json({
         ok: true,
         message: "获取植物历史数据成功",
@@ -188,10 +201,12 @@ module.exports = {
   },
 
   async getHistryLake(req, res) {
+
+    const user = jwtUtil.parseUserFromToken(req);
+    let userId = user.userId;
+    let institution = user.institution;
+
     const { assetID, startDate, endDate } = req.body;
-    
-    let userId = "adachi03";
-    let institution = "Org3";
 
     if (!assetID || !startDate || !endDate) {
       return res
@@ -201,7 +216,13 @@ module.exports = {
 
     try {
       const lakeID = assetID;
-      const historyData = await getHistryLake(lakeID, startDate, endDate, userId, institution);
+      const historyData = await getHistryLake(
+        lakeID,
+        startDate,
+        endDate,
+        userId,
+        institution
+      );
       res.json({
         ok: true,
         message: "获取湖泊历史数据成功",
