@@ -31,8 +31,8 @@ router.post("/metadata/air", verifyToken, org1Controller.createAirMetadata);
 
 // ============== 直接上链路由 ==============
 router.post("/chain/animal-track", org1Controller.createAnimalTrack);
-router.post("/chain/lake", verifyToken, org1Controller.createLakeData);
-router.post("/chain/plant", verifyToken, org1Controller.createPlantData);
-router.post("/chain/air-quality", verifyToken, org1Controller.createAirQualityData);
+router.post("/chain/lake", org1Controller.createLakeData);
+router.post("/chain/plant", org1Controller.createPlantData);
+router.post("/chain/air-quality", org1Controller.createAirQualityData);
 
 module.exports = router;

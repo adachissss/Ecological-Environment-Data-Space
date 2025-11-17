@@ -372,17 +372,15 @@ const createAnimalTrack = async (req, res) => {
     // 数据验证
     if (!animalId || !latitude || !longitude) {
       console.log("缺少必填字段：", { animalId, latitude, longitude });
-      return res
-        .status(400)
-        .json({
-          success: false,
-          message: "缺少必填字段：animalId, latitude, longitude",
-        });
+      return res.status(400).json({
+        success: false,
+        message: "缺少必填字段：animalId, latitude, longitude",
+      });
     }
 
     const [owner] = await Pool.query("SELECT id FROM users WHERE userId = ?", [
       userId,
-    ]); 
+    ]);
     const ownerID = owner[0].id;
     console.log("查询到的 ownerID:", ownerID);
     // 检查动物是否存在于元数据表
@@ -440,9 +438,13 @@ const createAnimalTrack = async (req, res) => {
  */
 const createLakeData = async (req, res) => {
   try {
-    const user = jwtUtil.parseUserFromToken(req);
+    console.log("开始创建湖泊数据...");
 
-    if (user.institution !== "org1") {
+    const { userId, institution } = req.body;
+
+    // 检查用户是否来自 Org1
+    if (institution !== "org1") {
+      console.log("用户的机构不是 Org1:", institution);
       return res
         .status(403)
         .json({ success: false, message: "仅数据提供方(Org1)可访问" });
@@ -461,19 +463,27 @@ const createLakeData = async (req, res) => {
       eventTime,
     } = req.body;
 
+    // 数据验证
     if (!lakeId || !latitude || !longitude) {
-      return res
-        .status(400)
-        .json({
-          success: false,
-          message: "缺少必填字段：lakeId, latitude, longitude",
-        });
+      return res.status(400).json({
+        success: false,
+        message: "缺少必填字段：lakeId, latitude, longitude",
+      });
     }
+
+    // 查询 ownerID（和动物轨迹保持一致）
+    const [owner] = await Pool.query("SELECT id FROM users WHERE userId = ?", [
+      userId,
+    ]);
+    if (!owner || owner.length === 0) {
+      return res.status(404).json({ success: false, message: "用户不存在" });
+    }
+    const ownerID = owner[0].id;
 
     // 检查湖泊是否存在于元数据表
     const [lakes] = await Pool.query(
       "SELECT * FROM Lake WHERE lakeID = ? AND ownerID = ?",
-      [lakeId, user.id]
+      [lakeId, ownerID]
     );
 
     if (lakes.length === 0) {
@@ -495,8 +505,8 @@ const createLakeData = async (req, res) => {
       waterLevel,
       latitude,
       longitude,
-      user.userId,
-      user.institution
+      userId,
+      institution
     );
 
     res.status(201).json({
@@ -518,9 +528,13 @@ const createLakeData = async (req, res) => {
  */
 const createPlantData = async (req, res) => {
   try {
-    const user = jwtUtil.parseUserFromToken(req);
+    console.log("开始创建植物数据...");
 
-    if (user.institution !== "org1") {
+    const { userId, institution } = req.body;
+
+    // 检查用户是否来自 Org1
+    if (institution !== "org1") {
+      console.log("用户的机构不是 Org1:", institution);
       return res
         .status(403)
         .json({ success: false, message: "仅数据提供方(Org1)可访问" });
@@ -537,19 +551,27 @@ const createPlantData = async (req, res) => {
       eventTime,
     } = req.body;
 
+    // 数据验证
     if (!plantId || !latitude || !longitude) {
-      return res
-        .status(400)
-        .json({
-          success: false,
-          message: "缺少必填字段：plantId, latitude, longitude",
-        });
+      return res.status(400).json({
+        success: false,
+        message: "缺少必填字段：plantId, latitude, longitude",
+      });
     }
+
+    // 查询 ownerID（和动物轨迹保持一致）
+    const [owner] = await Pool.query("SELECT id FROM users WHERE userId = ?", [
+      userId,
+    ]);
+    if (!owner || owner.length === 0) {
+      return res.status(404).json({ success: false, message: "用户不存在" });
+    }
+    const ownerID = owner[0].id;
 
     // 检查植物是否存在于元数据表
     const [plants] = await Pool.query(
       "SELECT * FROM Plant WHERE plantID = ? AND ownerID = ?",
-      [plantId, user.id]
+      [plantId, ownerID]
     );
 
     if (plants.length === 0) {
@@ -558,7 +580,7 @@ const createPlantData = async (req, res) => {
         .json({ success: false, message: "植物不存在，请先创建植物元数据" });
     }
 
-    // 使用 chainController 上链
+    
     const timestamp = eventTime || new Date().toISOString();
     const chainAsset = await chainController.uploadPlantToChain(
       plantId,
@@ -569,8 +591,8 @@ const createPlantData = async (req, res) => {
       longitude,
       growthStage || "",
       environmentConditions || {},
-      user.userId,
-      user.institution
+      userId,
+      institution
     );
 
     res.status(201).json({
@@ -603,12 +625,10 @@ const createAnimalMetadata = async (req, res) => {
     const { animalID, animalName, species } = req.body;
 
     if (!animalID || !animalName || !species) {
-      return res
-        .status(400)
-        .json({
-          success: false,
-          message: "缺少必填字段：animalID, animalName, species",
-        });
+      return res.status(400).json({
+        success: false,
+        message: "缺少必填字段：animalID, animalName, species",
+      });
     }
 
     // 检查是否已存在
@@ -708,12 +728,10 @@ const createPlantMetadata = async (req, res) => {
     const { plantID, plantName, species } = req.body;
 
     if (!plantID || !plantName || !species) {
-      return res
-        .status(400)
-        .json({
-          success: false,
-          message: "缺少必填字段：plantID, plantName, species",
-        });
+      return res.status(400).json({
+        success: false,
+        message: "缺少必填字段：plantID, plantName, species",
+      });
     }
 
     const [existing] = await Pool.query(
@@ -864,12 +882,10 @@ const createAirQualityData = async (req, res) => {
     } = req.body;
 
     if (!airId || !latitude || !longitude || !pm25 || !pm10) {
-      return res
-        .status(400)
-        .json({
-          success: false,
-          message: "缺少必填字段：airId, latitude, longitude, pm25, pm10",
-        });
+      return res.status(400).json({
+        success: false,
+        message: "缺少必填字段：airId, latitude, longitude, pm25, pm10",
+      });
     }
 
     // 检查空气站是否存在于元数据表
@@ -879,12 +895,10 @@ const createAirQualityData = async (req, res) => {
     );
 
     if (airStations.length === 0) {
-      return res
-        .status(404)
-        .json({
-          success: false,
-          message: "监测站不存在，请先创建监测站元数据",
-        });
+      return res.status(404).json({
+        success: false,
+        message: "监测站不存在，请先创建监测站元数据",
+      });
     }
 
     // 使用 chainController 上链
