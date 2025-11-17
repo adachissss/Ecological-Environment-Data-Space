@@ -1,5 +1,6 @@
 // 配置
-const API_BASE_URL = "http://localhost:5000";
+// 自动使用当前访问的域名（支持 localhost 和 ngrok）
+const API_BASE_URL = window.location.origin;
 let currentTab = "animal";
 let currentPage = 1;
 const pageLimit = 10;
@@ -662,6 +663,11 @@ function getCreateFormFields(type) {
         <h3 style="color:#667eea;margin:25px 0 15px;">详细数据（上传到区块链）</h3>
         <div class="form-grid">
           <div class="form-group">
+            <label>事件时间</label>
+            <input type="datetime-local" id="create-event-time" placeholder="留空则使用当前时间">
+            <small style="color:#999;">可选，留空则使用当前时间</small>
+          </div>
+          <div class="form-group">
             <label>纬度 <span class="required">*</span></label>
             <input type="number" step="any" id="create-latitude" required placeholder="如: 45.756">
           </div>
@@ -690,6 +696,11 @@ function getCreateFormFields(type) {
         
         <h3 style="color:#667eea;margin:25px 0 15px;">详细数据（上传到区块链）</h3>
         <div class="form-grid">
+          <div class="form-group">
+            <label>事件时间</label>
+            <input type="datetime-local" id="create-event-time" placeholder="留空则使用当前时间">
+            <small style="color:#999;">可选，留空则使用当前时间</small>
+          </div>
           <div class="form-group">
             <label>水质 <span class="required">*</span></label>
             <input type="text" id="create-water-quality" required placeholder="如: 良好">
@@ -732,7 +743,7 @@ function getCreateFormFields(type) {
           </div>
           <div class="form-group">
             <label>监测站名称 <span class="required">*</span></label>
-            <input type="text" id="create-air-name" required placeholder="如: 北京朝阳站">
+            <input type="text" id="create-air-name" required placeholder="如: 缙云一号观测站">
           </div>
         </div>
         
@@ -790,6 +801,11 @@ function getCreateFormFields(type) {
         <h3 style="color:#667eea;margin:25px 0 15px;">详细数据（上传到区块链）</h3>
         <div class="form-grid">
           <div class="form-group">
+            <label>事件时间</label>
+            <input type="datetime-local" id="create-event-time">
+            <small style="color:#999;">可选，留空则使用当前时间</small>
+          </div>
+          <div class="form-group">
             <label>生长状态 <span class="required">*</span></label>
             <input type="text" id="create-growth-status" required placeholder="如: healthy">
           </div>
@@ -808,7 +824,8 @@ function getCreateFormFields(type) {
         </div>
         <div class="form-group">
           <label>环境条件 (JSON)</label>
-          <textarea id="create-environment-conditions" rows="3" placeholder='{"temperature":25,"humidity":60}'></textarea>
+          <textarea id="create-environment-conditions" rows="3" placeholder='{"soil":"肥沃","sunlight":"充足","temperature":25,"humidity":60}'></textarea>
+          <small style="color: #666; display: block; margin-top: 5px;">可选字段，可输入空对象 {} 或完整 JSON</small>
         </div>
       `;
     
@@ -925,9 +942,21 @@ function collectCreateFormData(type) {
         const species = document.getElementById('create-species')?.value;
         const latitude = document.getElementById('create-latitude')?.value;
         const longitude = document.getElementById('create-longitude')?.value;
+        const eventTime = document.getElementById('create-event-time')?.value;
 
         if (!animalID || !animalName || !species || !latitude || !longitude) {
           return null;
+        }
+
+        const chainData = {
+          animalId: animalID,
+          latitude: parseFloat(latitude),
+          longitude: parseFloat(longitude)
+        };
+        
+        // 如果用户填写了eventTime，转换为ISO 8601格式
+        if (eventTime) {
+          chainData.eventTime = new Date(eventTime).toISOString();
         }
 
         return {
@@ -936,11 +965,7 @@ function collectCreateFormData(type) {
             animalName,
             species
           },
-          chainData: {
-            animalId: animalID,
-            latitude: parseFloat(latitude),
-            longitude: parseFloat(longitude)
-          }
+          chainData
         };
 
       case 'lake':
@@ -953,9 +978,26 @@ function collectCreateFormData(type) {
         const waterLevel = document.getElementById('create-water-level')?.value;
         const lakeLat = document.getElementById('create-latitude')?.value;
         const lakeLng = document.getElementById('create-longitude')?.value;
+        const lakeEventTime = document.getElementById('create-event-time')?.value;
 
         if (!lakeID || !lakeName || !waterQuality || !temperature || !depth || !pollutantLevel || !waterLevel || !lakeLat || !lakeLng) {
           return null;
+        }
+
+        const lakeChainData = {
+          lakeId: lakeID,
+          name: lakeName,
+          waterQuality,
+          temperature: parseFloat(temperature),
+          depth: parseFloat(depth),
+          pollutantLevel,
+          waterLevel: parseFloat(waterLevel),
+          latitude: parseFloat(lakeLat),
+          longitude: parseFloat(lakeLng)
+        };
+        
+        if (lakeEventTime) {
+          lakeChainData.eventTime = new Date(lakeEventTime).toISOString();
         }
 
         return {
@@ -963,17 +1005,7 @@ function collectCreateFormData(type) {
             lakeID,
             lakeName
           },
-          chainData: {
-            lakeId: lakeID,
-            name: lakeName,
-            waterQuality,
-            temperature: parseFloat(temperature),
-            depth: parseFloat(depth),
-            pollutantLevel,
-            waterLevel: parseFloat(waterLevel),
-            latitude: parseFloat(lakeLat),
-            longitude: parseFloat(lakeLng)
-          }
+          chainData: lakeChainData
         };
 
       case 'plant':
@@ -985,9 +1017,24 @@ function collectCreateFormData(type) {
         const plantLng = document.getElementById('create-longitude')?.value;
         const growthStage = document.getElementById('create-growth-stage')?.value;
         const envConditions = document.getElementById('create-environment-conditions')?.value || '{}';
+        const plantEventTime = document.getElementById('create-event-time')?.value;
 
         if (!plantID || !plantName || !plantSpecies || !growthStatus || !plantLat || !plantLng || !growthStage) {
           return null;
+        }
+
+        const plantChainData = {
+          plantId: plantID,
+          species: plantSpecies,
+          growthStatus,
+          latitude: parseFloat(plantLat),
+          longitude: parseFloat(plantLng),
+          growthStage,
+          environmentConditions: envConditions
+        };
+        
+        if (plantEventTime) {
+          plantChainData.eventTime = new Date(plantEventTime).toISOString();
         }
 
         return {
@@ -996,15 +1043,7 @@ function collectCreateFormData(type) {
             plantName,
             species: plantSpecies
           },
-          chainData: {
-            plantId: plantID,
-            species: plantSpecies,
-            growthStatus,
-            latitude: parseFloat(plantLat),
-            longitude: parseFloat(plantLng),
-            growthStage,
-            environmentConditions: envConditions
-          }
+          chainData: plantChainData
         };
 
       case 'air':
@@ -1017,26 +1056,33 @@ function collectCreateFormData(type) {
         const co2 = document.getElementById('create-co2')?.value;
         const airTemp = document.getElementById('create-temperature')?.value;
         const humidity = document.getElementById('create-humidity')?.value;
+        const airEventTime = document.getElementById('create-event-time')?.value;
 
         if (!airID || !airName || !airLat || !airLng || !pm25 || !pm10) {
           return null;
         }
 
+        const airChainData = {
+          stationId: airID,
+          latitude: parseFloat(airLat),
+          longitude: parseFloat(airLng),
+          pm25: parseFloat(pm25),
+          pm10: parseFloat(pm10),
+          co2: co2 ? parseFloat(co2) : 0,
+          temperature: airTemp ? parseFloat(airTemp) : 0,
+          humidity: humidity ? parseFloat(humidity) : 0
+        };
+        
+        if (airEventTime) {
+          airChainData.eventTime = new Date(airEventTime).toISOString();
+        }
+
         return {
           metadata: {
-            airID,
-            airName
+            stationID: airID,
+            stationName: airName
           },
-          chainData: {
-            airId: airID,
-            latitude: parseFloat(airLat),
-            longitude: parseFloat(airLng),
-            pm25: parseFloat(pm25),
-            pm10: parseFloat(pm10),
-            co2: co2 ? parseFloat(co2) : 0,
-            temperature: airTemp ? parseFloat(airTemp) : 0,
-            humidity: humidity ? parseFloat(humidity) : 0
-          }
+          chainData: airChainData
         };
 
       default:

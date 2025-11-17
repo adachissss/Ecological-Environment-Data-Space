@@ -211,6 +211,7 @@ const getPlants = async (req, res) => {
 };
 
 /**
+<<<<<<< HEAD
  * 获取指定动物的链上轨迹记录
  * GET /org1/assets/animals/:animalId/tracks
  */
@@ -344,6 +345,8 @@ const getLatestLakeData = async (req, res) => {
 };
 
 /**
+=======
+>>>>>>> 30013c376d2c8bce50544bdc70cab2e5549cc3d0
  * 创建动物轨迹（直接上链）
  * POST /org1/chain/animal-track
  */
@@ -643,9 +646,14 @@ const createAnimalMetadata = async (req, res) => {
         .json({ success: false, message: "该动物ID已存在" });
     }
 
+    // 从 global_ids 表获取全局自增 ID
+    await Pool.query("INSERT INTO global_ids () VALUES ()");
+    const [idResult] = await Pool.query("SELECT LAST_INSERT_ID() as globalId");
+    const globalId = idResult[0].globalId;
+
     await Pool.query(
-      "INSERT INTO Animal (animalID, animalName, ownerID, status, species) VALUES (?, ?, ?, 'active', ?)",
-      [animalID, animalName, user.id, species]
+      "INSERT INTO Animal (id, animalID, animalName, ownerID, status, species) VALUES (?, ?, ?, ?, 'active', ?)",
+      [globalId, animalID, animalName, user.id, species]
     );
 
     res.status(201).json({
@@ -778,7 +786,7 @@ const getAirMetadata = async (req, res) => {
     const { stationID } = req.params;
 
     const [stations] = await Pool.query(
-      "SELECT stationID, stationName FROM Air WHERE stationID = ? AND ownerID = ?",
+      "SELECT airID as stationID, airName as stationName FROM Air WHERE airID = ? AND ownerID = ?",
       [stationID, user.id]
     );
 
@@ -829,9 +837,14 @@ const createLakeMetadata = async (req, res) => {
         .json({ success: false, message: "该湖泊ID已存在" });
     }
 
+    // 从 global_ids 表获取全局自增 ID
+    await Pool.query("INSERT INTO global_ids () VALUES ()");
+    const [idResult] = await Pool.query("SELECT LAST_INSERT_ID() as globalId");
+    const globalId = idResult[0].globalId;
+
     await Pool.query(
-      "INSERT INTO Lake (lakeID, lakeName, ownerID, status) VALUES (?, ?, ?, 'active')",
-      [lakeID, lakeName, user.id]
+      "INSERT INTO Lake (id, lakeID, lakeName, ownerID, status) VALUES (?, ?, ?, ?, 'active')",
+      [globalId, lakeID, lakeName, user.id]
     );
 
     res.status(201).json({
@@ -881,9 +894,14 @@ const createPlantMetadata = async (req, res) => {
         .json({ success: false, message: "该植物ID已存在" });
     }
 
+    // 从 global_ids 表获取全局自增 ID
+    await Pool.query("INSERT INTO global_ids () VALUES ()");
+    const [idResult] = await Pool.query("SELECT LAST_INSERT_ID() as globalId");
+    const globalId = idResult[0].globalId;
+
     await Pool.query(
-      "INSERT INTO Plant (plantID, plantName, species, ownerID, status) VALUES (?, ?, ?, ?, 'active')",
-      [plantID, plantName, species, user.id]
+      "INSERT INTO Plant (id, plantID, plantName, ownerID, status, species) VALUES (?, ?, ?, ?, 'active', ?)",
+      [globalId, plantID, plantName, user.id, species]
     );
 
     res.status(201).json({
@@ -955,8 +973,9 @@ const createAirMetadata = async (req, res) => {
         .json({ success: false, message: "仅数据提供方(Org1)可访问" });
     }
 
-    const { airID, airName } = req.body;
+    const { stationID, stationName } = req.body;
 
+<<<<<<< HEAD
     if (!airID || !airName) {
       return res
         .status(400)
@@ -966,6 +985,16 @@ const createAirMetadata = async (req, res) => {
     const [existing] = await Pool.query("SELECT * FROM Air WHERE airID = ?", [
       airID,
     ]);
+=======
+    if (!stationID || !stationName) {
+      return res.status(400).json({ success: false, message: "缺少必填字段：stationID, stationName" });
+    }
+
+    const [existing] = await Pool.query(
+      "SELECT * FROM Air WHERE airID = ?",
+      [stationID]
+    );
+>>>>>>> 30013c376d2c8bce50544bdc70cab2e5549cc3d0
 
     if (existing.length > 0) {
       return res
@@ -973,15 +1002,20 @@ const createAirMetadata = async (req, res) => {
         .json({ success: false, message: "该监测站ID已存在" });
     }
 
+    // 从 global_ids 表获取全局自增 ID
+    await Pool.query("INSERT INTO global_ids () VALUES ()");
+    const [idResult] = await Pool.query("SELECT LAST_INSERT_ID() as globalId");
+    const globalId = idResult[0].globalId;
+
     await Pool.query(
-      "INSERT INTO Air (airID, airName, ownerID, status) VALUES (?, ?, ?, 'active')",
-      [airID, airName, user.id]
+      "INSERT INTO Air (id, airID, airName, ownerID, status) VALUES (?, ?, ?, ?, 'active')",
+      [globalId, stationID, stationName, user.id]
     );
 
     res.status(201).json({
       success: true,
       message: "空气监测站元数据创建成功",
-      data: { airID, airName },
+      data: { stationID, stationName },
     });
   } catch (error) {
     console.error("创建空气监测站元数据失败:", error);
@@ -1075,12 +1109,16 @@ module.exports = {
   getLakes,
   getPlants,
   getAirStations,
+<<<<<<< HEAD
 
   // 链上数据查询
   getAnimalTracks,
   getPlantHistory,
   getLatestLakeData,
 
+=======
+  
+>>>>>>> 30013c376d2c8bce50544bdc70cab2e5549cc3d0
   // 创建元数据
   createAnimalMetadata,
   getAnimalMetadata,

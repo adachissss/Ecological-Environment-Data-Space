@@ -260,6 +260,23 @@ async function getHistryLake(
   ]);
 }
 
+async function getHistryAirQuality(
+  stationID,
+  startDate,
+  endDate,
+  userId = "default-user",
+  institution = "Org1"
+) {
+  if (!stationID || !startDate || !endDate) {
+    throw new Error("stationID, startDate, endDate 不能为空");
+  }
+  return await invokeChaincode(userId, institution, "GetAirQualityHistory", [
+    stationID,
+    startDate,
+    endDate,
+  ]);
+}
+
 async function getCallerId(userId = "default-user", institution = "Org1") {
   return await invokeChaincode(userId, institution, "GetCallerId", []);
 }
@@ -275,4 +292,5 @@ module.exports.getLatestAirQuality = getLatestAirQuality;
 module.exports.getHistryAnimalTrack = getHistryAnimalTrack;
 module.exports.getHistryPlant = getHistryPlant;
 module.exports.getHistryLake = getHistryLake;
+module.exports.getHistryAirQuality = getHistryAirQuality;
 module.exports.getCallerId = getCallerId;

@@ -277,14 +277,13 @@
         marker.setMap(map);
 
         // 获取数据并渲染
-        fetch("http://localhost:5000/org3/getAllRecords", {
+        fetch(`${window.location.origin}/org3/getAllRecords`, {
             method: 'GET',
             headers: {
                 'Content-Type': 'application/json',
                 "authorization": `Bearer ${getToken()}`,
             },
-        })
-            .then(response => response.json())
+        }).then(response => response.json())
             .then(data => {
                 if (data.ok) {
                     renderAnimalData(data.data.animals);
@@ -392,7 +391,7 @@
                 endDate = date.toISOString().split('T')[0];  // 转成 YYYY-MM-DD
             }
 
-            const response = await fetch(`http://localhost:5000/org3/${QUERYCHAINAPI}`, {
+            const response = await fetch(`${window.location.origin}/org3/getHistryAnimalTrack`, {
                 method: 'POST',
                 headers: {
                     'Content-Type': 'application/json',
