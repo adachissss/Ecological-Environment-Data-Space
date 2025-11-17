@@ -12,3 +12,4 @@ router.get("/getHistryAnimalTrack",org3Controller.getHistryAnimalTrack);
 router.get("/getHistryPlant",org3Controller.getHistryPlant);
 router.get("/getHistryLake",org3Controller.getHistryLake);
 module.exports = router;
+

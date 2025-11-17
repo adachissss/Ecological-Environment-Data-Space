@@ -25,9 +25,13 @@ router.get("/assets/lakes/:lakeId/latest", verifyToken, org1Controller.getLatest
 
 // ============== 创建元数据路由 ==============
 router.post("/metadata/animal", verifyToken, org1Controller.createAnimalMetadata);
+router.get("/metadata/animal/:animalID", verifyToken, org1Controller.getAnimalMetadata);
 router.post("/metadata/lake", verifyToken, org1Controller.createLakeMetadata);
+router.get("/metadata/lake/:lakeID", verifyToken, org1Controller.getLakeMetadata);
 router.post("/metadata/plant", verifyToken, org1Controller.createPlantMetadata);
+router.get("/metadata/plant/:plantID", verifyToken, org1Controller.getPlantMetadata);
 router.post("/metadata/air", verifyToken, org1Controller.createAirMetadata);
+router.get("/metadata/air/:stationID", verifyToken, org1Controller.getAirMetadata);
 
 // ============== 直接上链路由 ==============
 router.post("/chain/animal-track", org1Controller.createAnimalTrack);
