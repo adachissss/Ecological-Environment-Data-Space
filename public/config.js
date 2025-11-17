@@ -1,5 +1,6 @@
 // config.js
-const API_BASE = "http://localhost:5000";
+// 使用当前域名
+const API_BASE = window.location.origin;
 
 window.APP_CONFIG = {
   API_BASE,

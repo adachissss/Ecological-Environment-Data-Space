@@ -1,5 +1,6 @@
 // 配置
-const API_BASE_URL = API_BASE || "http://localhost:5000";
+// 优先使用 config.js 的配置，否则使用当前域名
+const API_BASE_URL = (typeof API_BASE !== 'undefined' ? API_BASE : window.location.origin);
 let currentTab = "animal";
 let currentPage = 1;
 const pageLimit = 10;

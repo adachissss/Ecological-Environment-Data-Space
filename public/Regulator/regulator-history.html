@@ -220,7 +220,7 @@
         marker.setMap(map);
 
         // 获取数据并渲染
-        fetch("http://localhost:5000/org3/getAllRecords")
+        fetch(`${window.location.origin}/org3/getAllRecords`)
             .then(response => response.json())
             .then(data => {
                 if (data.ok) {

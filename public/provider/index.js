@@ -1,5 +1,6 @@
 // 配置
-const API_BASE_URL = "http://localhost:5000";
+// 自动使用当前访问的域名（支持 localhost 和 ngrok）
+const API_BASE_URL = window.location.origin;
 let currentTab = "animal";
 let currentPage = 1;
 const pageLimit = 10;
@@ -742,7 +743,7 @@ function getCreateFormFields(type) {
           </div>
           <div class="form-group">
             <label>监测站名称 <span class="required">*</span></label>
-            <input type="text" id="create-air-name" required placeholder="如: 北京朝阳站">
+            <input type="text" id="create-air-name" required placeholder="如: 缙云一号观测站">
           </div>
         </div>
         
@@ -823,7 +824,8 @@ function getCreateFormFields(type) {
         </div>
         <div class="form-group">
           <label>环境条件 (JSON)</label>
-          <textarea id="create-environment-conditions" rows="3" placeholder='{"temperature":25,"humidity":60}'></textarea>
+          <textarea id="create-environment-conditions" rows="3" placeholder='{"soil":"肥沃","sunlight":"充足","temperature":25,"humidity":60}'></textarea>
+          <small style="color: #666; display: block; margin-top: 5px;">可选字段，可输入空对象 {} 或完整 JSON</small>
         </div>
       `;
     

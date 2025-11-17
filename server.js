@@ -27,6 +27,16 @@ app.use("/org1", org1Routes);
 app.use("/org2", org2Routes);
 app.use("/org3", org3Routes);
 
+// 根路径重定向到登录页
+app.get("/", (req, res) => {
+  res.redirect("/login.html");
+});
+
+// 404 处理
+app.use((req, res) => {
+  res.status(404).send("404 - 页面未找到");
+});
+
 //端口监听路由
 app.listen(PORT, "0.0.0.0", () => {
   console.log("当前 JWT_SECRET:", process.env.JWT_SECRET);
