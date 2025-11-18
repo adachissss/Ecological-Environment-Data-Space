@@ -498,6 +498,52 @@ tbody tr:hover {
   }
 }
 
+/* AI 功能样式 */
+.ai-btn {
+  padding: 12px 24px;
+  border: none;
+  color: white;
+  border-radius: 8px;
+  cursor: pointer;
+  font-size: 14px;
+  font-weight: bold;
+  transition: all 0.3s;
+  box-shadow: 0 4px 12px rgba(0,0,0,0.15);
+}
+
+.ai-btn:hover {
+  transform: translateY(-2px);
+  box-shadow: 0 6px 16px rgba(0,0,0,0.2);
+}
+
+.ai-btn:active {
+  transform: translateY(0);
+}
+
+.chain-data-item {
+  background: #f8f9fa;
+  padding: 15px;
+  border-radius: 8px;
+  margin-bottom: 15px;
+  border-left: 4px solid #409eff;
+}
+
+.chain-data-item h5 {
+  margin: 0 0 10px 0;
+  color: #409eff;
+  font-size: 14px;
+}
+
+.chain-data-item pre {
+  background: white;
+  padding: 12px;
+  border-radius: 6px;
+  overflow-x: auto;
+  font-size: 12px;
+  margin: 0;
+  border: 1px solid #e0e0e0;
+}
+
 /* 响应式设计 */
 @media (max-width: 768px) {
   .header {

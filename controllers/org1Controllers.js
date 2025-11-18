@@ -510,8 +510,8 @@ const createAnimalMetadata = async (req, res) => {
         .json({ success: false, message: "该动物ID已存在" });
     }
 
-    // 从 global_ids 表获取全局自增 ID
-    await Pool.query("INSERT INTO global_ids () VALUES ()");
+    // 从 global_ids 表获取全局自增 ID，并记录资产类型
+    await Pool.query("INSERT INTO global_ids (assetType) VALUES ('Animal')");
     const [idResult] = await Pool.query("SELECT LAST_INSERT_ID() as globalId");
     const globalId = idResult[0].globalId;
 
@@ -701,8 +701,8 @@ const createLakeMetadata = async (req, res) => {
         .json({ success: false, message: "该湖泊ID已存在" });
     }
 
-    // 从 global_ids 表获取全局自增 ID
-    await Pool.query("INSERT INTO global_ids () VALUES ()");
+    // 从 global_ids 表获取全局自增 ID，并记录资产类型
+    await Pool.query("INSERT INTO global_ids (assetType) VALUES ('Lake')");
     const [idResult] = await Pool.query("SELECT LAST_INSERT_ID() as globalId");
     const globalId = idResult[0].globalId;
 
@@ -758,8 +758,8 @@ const createPlantMetadata = async (req, res) => {
         .json({ success: false, message: "该植物ID已存在" });
     }
 
-    // 从 global_ids 表获取全局自增 ID
-    await Pool.query("INSERT INTO global_ids () VALUES ()");
+    // 从 global_ids 表获取全局自增 ID，并记录资产类型
+    await Pool.query("INSERT INTO global_ids (assetType) VALUES ('Plant')");
     const [idResult] = await Pool.query("SELECT LAST_INSERT_ID() as globalId");
     const globalId = idResult[0].globalId;
 
@@ -854,8 +854,8 @@ const createAirMetadata = async (req, res) => {
         .json({ success: false, message: "该监测站ID已存在" });
     }
 
-    // 从 global_ids 表获取全局自增 ID
-    await Pool.query("INSERT INTO global_ids () VALUES ()");
+    // 从 global_ids 表获取全局自增 ID，并记录资产类型
+    await Pool.query("INSERT INTO global_ids (assetType) VALUES ('Air')");
     const [idResult] = await Pool.query("SELECT LAST_INSERT_ID() as globalId");
     const globalId = idResult[0].globalId;
 

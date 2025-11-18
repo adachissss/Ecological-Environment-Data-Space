@@ -536,3 +536,332 @@ function nextPage() {
     loadAssets(currentTab);
   }
 }
+
+// ==================== AI 功能模块 ====================
+
+let currentChainData = []; // 保存当前查看的链上数据
+let currentAssetType = '';
+let currentBusinessId = '';
+let conversationHistory = []; // 保存对话历史
+
+// 修改原有的 loadChainData 函数，添加数据保存和 AI 按钮显示
+const originalLoadChainData = window.loadChainData;
+window.loadChainData = async function(type, businessId) {
+  const section = document.getElementById("chain-data-section");
+  const content = document.getElementById("chain-data-content");
+  
+  section.style.display = "block";
+  content.innerHTML = `
+    <div class="loading">
+      <div class="spinner"></div>
+      <p>正在从区块链加载数据...</p>
+    </div>
+  `;
+
+  try {
+    const response = await fetch(`${API_BASE_URL}/org2/chain-data/${type}/${businessId}`, {
+      headers: {
+        Authorization: `Bearer ${getToken()}`,
+      },
+    });
+
+    const result = await response.json();
+
+    if (result.success) {
+      const chainData = result.data;
+      
+      // 保存数据供 AI 使用
+      currentChainData = chainData;
+      currentAssetType = type;
+      currentBusinessId = businessId;
+      
+      if (!chainData || chainData.length === 0) {
+        content.innerHTML = `<p>该资产暂无链上数据</p>`;
+        return;
+      }
+
+      // 渲染链上数据
+      let dataHTML = `<div class="chain-data-list">`;
+      dataHTML += `<h4>区块链数据记录（共 ${chainData.length} 条）</h4>`;
+      chainData.forEach((item, index) => {
+        dataHTML += `
+          <div class="chain-data-item">
+            <h5>记录 #${index + 1}</h5>
+            <pre>${JSON.stringify(item, null, 2)}</pre>
+          </div>
+        `;
+      });
+      dataHTML += `</div>`;
+      
+      content.innerHTML = dataHTML;
+      
+      // 显示 AI 功能按钮
+      showAIFeatures();
+    } else {
+      content.innerHTML = `<p style="color: red;">${result.message}</p>`;
+    }
+  } catch (error) {
+    console.error("加载链上数据失败:", error);
+    content.innerHTML = `<p style="color: red;">加载失败: ${error.message}</p>`;
+  }
+};
+
+/**
+ * 显示 AI 功能按钮和界面
+ */
+function showAIFeatures() {
+  const section = document.getElementById("chain-data-section");
+  
+  // 移除已存在的 AI 区域
+  const existingAI = document.getElementById('ai-features-container');
+  if (existingAI) existingAI.remove();
+  
+  const aiContainer = document.createElement('div');
+  aiContainer.id = 'ai-features-container';
+  aiContainer.style.cssText = 'margin-top: 20px; padding: 20px; background: linear-gradient(135deg, #667eea15 0%, #764ba215 100%); border-radius: 12px; border: 2px solid #667eea30;';
+  aiContainer.innerHTML = `
+    <div style="display: flex; gap: 12px; align-items: center; flex-wrap: wrap;">
+      <button id="ai-analysis-btn" class="ai-btn" style="background: linear-gradient(135deg, #667eea 0%, #764ba2 100%);">
+        🤖 AI 智能分析
+      </button>
+      <button id="ai-chat-btn" class="ai-btn" style="background: linear-gradient(135deg, #f093fb 0%, #f5576c 100%);">
+        💬 向 AI 提问
+      </button>
+      <span id="ai-loading" style="display: none; color: #667eea; font-size: 14px;">
+        <span class="spinner"></span> AI 思考中...
+      </span>
+    </div>
+    
+    <!-- AI 分析结果 -->
+    <div id="ai-analysis-result" style="display: none; margin-top: 20px; padding: 20px; background: white; border-left: 4px solid #667eea; border-radius: 8px; box-shadow: 0 2px 8px rgba(0,0,0,0.1);">
+      <h4 style="margin: 0 0 15px 0; color: #667eea; display: flex; align-items: center; gap: 8px;">
+        <span>🤖</span> AI 分析报告
+      </h4>
+      <div id="ai-analysis-content" style="line-height: 1.8; white-space: pre-wrap; color: #333;"></div>
+      <div style="margin-top: 15px; padding-top: 15px; border-top: 1px solid #eee; font-size: 12px; color: #999;">
+        <span id="ai-tokens-info"></span>
+      </div>
+    </div>
+    
+    <!-- AI 聊天界面 -->
+    <div id="ai-chat-interface" style="display: none; margin-top: 20px;">
+      <div style="background: white; border-radius: 8px; box-shadow: 0 2px 8px rgba(0,0,0,0.1); overflow: hidden;">
+        <div style="padding: 15px; background: linear-gradient(135deg, #667eea 0%, #764ba2 100%); color: white; display: flex; justify-content: space-between; align-items: center;">
+          <h4 style="margin: 0; display: flex; align-items: center; gap: 8px;">
+            <span>💬</span> AI 助手对话
+          </h4>
+          <button id="ai-chat-close-top" style="background: rgba(255,255,255,0.2); border: none; color: white; padding: 5px 12px; border-radius: 4px; cursor: pointer;">
+            ✕ 关闭
+          </button>
+        </div>
+        <div id="ai-chat-messages" style="height: 350px; overflow-y: auto; padding: 20px; background: #f8f9fa;">
+          <div style="text-align: center; color: #999; padding: 40px 20px;">
+            <div style="font-size: 48px; margin-bottom: 10px;">🤖</div>
+            <p>你可以向 AI 提问关于这些数据的任何问题</p>
+            <p style="font-size: 12px; margin-top: 10px;">例如："数据趋势如何？"、"有异常吗？"</p>
+          </div>
+        </div>
+        <div style="padding: 15px; background: #fff; border-top: 1px solid #e0e0e0; display: flex; gap: 10px;">
+          <input type="text" id="ai-chat-input" placeholder="输入你的问题..." style="flex: 1; padding: 12px; border: 1px solid #e0e0e0; border-radius: 6px; font-size: 14px;" />
+          <button id="ai-chat-send" style="padding: 12px 24px; background: #667eea; color: white; border: none; border-radius: 6px; cursor: pointer; font-weight: bold;">
+            发送
+          </button>
+        </div>
+      </div>
+    </div>
+  `;
+  
+  section.appendChild(aiContainer);
+  
+  // 绑定事件
+  document.getElementById('ai-analysis-btn').onclick = performAIAnalysis;
+  document.getElementById('ai-chat-btn').onclick = openAIChat;
+  document.getElementById('ai-chat-send').onclick = sendAIQuestion;
+  document.getElementById('ai-chat-close-top').onclick = closeAIChat;
+  
+  // 回车发送
+  document.getElementById('ai-chat-input').onkeypress = (e) => {
+    if (e.key === 'Enter') sendAIQuestion();
+  };
+}
+
+/**
+ * 执行 AI 分析
+ */
+async function performAIAnalysis() {
+  const resultDiv = document.getElementById('ai-analysis-result');
+  const contentDiv = document.getElementById('ai-analysis-content');
+  const loadingSpan = document.getElementById('ai-loading');
+  const tokensInfo = document.getElementById('ai-tokens-info');
+  
+  try {
+    loadingSpan.style.display = 'inline-block';
+    resultDiv.style.display = 'none';
+    
+    const response = await fetch(`${API_BASE_URL}/ai/analyze-chain-data`, {
+      method: 'POST',
+      headers: {
+        'Content-Type': 'application/json',
+        'Authorization': `Bearer ${getToken()}`
+      },
+      body: JSON.stringify({
+        assetType: currentAssetType,
+        businessId: currentBusinessId,
+        chainData: currentChainData
+      })
+    });
+    
+    const result = await response.json();
+    
+    if (result.success) {
+      contentDiv.textContent = result.analysis;
+      tokensInfo.textContent = `本次分析使用了 ${result.tokensUsed} tokens`;
+      resultDiv.style.display = 'block';
+    } else {
+      alert('AI 分析失败：' + result.message);
+    }
+    
+  } catch (error) {
+    console.error('AI 分析错误:', error);
+    alert('AI 分析失败，请检查网络连接或稍后重试');
+  } finally {
+    loadingSpan.style.display = 'none';
+  }
+}
+
+/**
+ * 打开 AI 聊天界面
+ */
+function openAIChat() {
+  const chatInterface = document.getElementById('ai-chat-interface');
+  const chatMessages = document.getElementById('ai-chat-messages');
+  
+  // 清空对话历史
+  conversationHistory = [];
+  chatMessages.innerHTML = `
+    <div style="text-align: center; color: #999; padding: 40px 20px;">
+      <div style="font-size: 48px; margin-bottom: 10px;">🤖</div>
+      <p>你可以向 AI 提问关于这些数据的任何问题</p>
+      <p style="font-size: 12px; margin-top: 10px;">例如："数据趋势如何？"、"有异常吗？"</p>
+    </div>
+  `;
+  
+  chatInterface.style.display = 'block';
+  document.getElementById('ai-chat-input').focus();
+  
+  // 滚动到聊天界面
+  chatInterface.scrollIntoView({ behavior: 'smooth', block: 'nearest' });
+}
+
+/**
+ * 关闭 AI 聊天界面
+ */
+function closeAIChat() {
+  document.getElementById('ai-chat-interface').style.display = 'none';
+}
+
+/**
+ * 发送问题给 AI
+ */
+async function sendAIQuestion() {
+  const input = document.getElementById('ai-chat-input');
+  const question = input.value.trim();
+  
+  if (!question) return;
+  
+  // 显示用户问题
+  addChatMessage('user', question);
+  input.value = '';
+  
+  // 显示加载中
+  const loadingId = addChatMessage('assistant', '正在思考... 🤔');
+  
+  try {
+    // 构建数据上下文
+    const assetNames = {
+      'animal': '动物轨迹',
+      'lake': '湖泊监测',
+      'plant': '植物生长',
+      'air': '空气质量'
+    };
+    
+    let context = `资产类型: ${assetNames[currentAssetType] || currentAssetType}\n`;
+    context += `业务ID: ${currentBusinessId}\n`;
+    context += `数据记录数: ${currentChainData.length}\n`;
+    context += `数据概要: ${JSON.stringify(currentChainData.slice(0, 3))}`;
+    
+    const response = await fetch(`${API_BASE_URL}/ai/chat`, {
+      method: 'POST',
+      headers: {
+        'Content-Type': 'application/json',
+        'Authorization': `Bearer ${getToken()}`
+      },
+      body: JSON.stringify({
+        question,
+        context,
+        conversationHistory
+      })
+    });
+    
+    const result = await response.json();
+    
+    // 移除加载消息
+    document.getElementById(loadingId).remove();
+    
+    if (result.success) {
+      // 显示 AI 回答
+      addChatMessage('assistant', result.answer);
+      
+      // 保存对话历史
+      conversationHistory.push(
+        { role: 'user', content: question },
+        { role: 'assistant', content: result.answer }
+      );
+    } else {
+      addChatMessage('assistant', '❌ 抱歉，我遇到了一些问题：' + result.message);
+    }
+    
+  } catch (error) {
+    console.error('AI 对话错误:', error);
+    const loadingMsg = document.getElementById(loadingId);
+    if (loadingMsg) loadingMsg.remove();
+    addChatMessage('assistant', '❌ 抱歉，连接 AI 服务失败，请稍后重试');
+  }
+}
+
+/**
+ * 添加聊天消息
+ */
+function addChatMessage(role, content) {
+  const chatMessages = document.getElementById('ai-chat-messages');
+  
+  // 如果是第一条消息，清空欢迎文本
+  const welcomeDiv = chatMessages.querySelector('div[style*="text-align: center"]');
+  if (welcomeDiv) welcomeDiv.remove();
+  
+  const messageId = 'msg-' + Date.now() + '-' + Math.random();
+  
+  const messageDiv = document.createElement('div');
+  messageDiv.id = messageId;
+  messageDiv.style.cssText = `
+    margin-bottom: 15px;
+    padding: 12px 16px;
+    border-radius: 12px;
+    max-width: 80%;
+    ${role === 'user' 
+      ? 'background: linear-gradient(135deg, #667eea 0%, #764ba2 100%); color: white; margin-left: auto; text-align: right;' 
+      : 'background: white; color: #333; margin-right: auto; box-shadow: 0 2px 4px rgba(0,0,0,0.1);'}
+    animation: fadeIn 0.3s ease-in;
+  `;
+  messageDiv.innerHTML = `
+    <div style="font-size: 11px; opacity: 0.7; margin-bottom: 6px; font-weight: bold;">
+      ${role === 'user' ? '👤 我' : '🤖 AI助手'}
+    </div>
+    <div style="line-height: 1.6; white-space: pre-wrap;">${content}</div>
+  `;
+  
+  chatMessages.appendChild(messageDiv);
+  chatMessages.scrollTop = chatMessages.scrollHeight;
+  
+  return messageId;
+}
