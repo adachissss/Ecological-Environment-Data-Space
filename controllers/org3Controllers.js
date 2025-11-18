@@ -5,6 +5,7 @@ const {
   getHistryLake,
 } = require("./chainController");
 const jwtUtil = require("../Utils/jwtController");
+const { getMyPermissions } = require("./org2Controllers");
 module.exports = {
   /** 获取 Animal 表 */
   async getAllAnimalRecords(req, res) {
@@ -201,7 +202,6 @@ module.exports = {
   },
 
   async getHistryLake(req, res) {
-
     const user = jwtUtil.parseUserFromToken(req);
     let userId = user.userId;
     let institution = user.institution;
@@ -234,6 +234,91 @@ module.exports = {
         ok: false,
         message: "Error fetching lake history",
         data: [],
+      });
+    }
+  },
+
+  // GET /org3/getPermissions
+  async getPermissions(req, res) {
+    const connection = await Pool.getConnection();
+    const [rows] = await connection.query("SELECT * FROM permission");
+    connection.release();
+
+    res.json({
+      ok: true,
+      message: "获取权限成功",
+      data: rows,
+    });
+  },
+
+  // POST /org3/allowPermission
+  async allowPermission(req, res) {
+    const { permissionId, objID } = req.body;
+    let connection;
+
+    try {
+      // 获取数据库连接
+      connection = await Pool.getConnection();
+
+      // 执行数据库查询
+      await connection.query(
+        "UPDATE permission SET permissionStatus = 1 WHERE objID = ? AND permissionId = ?",
+        [objID, permissionId] // 正确的参数顺序
+      );
+
+      // 释放连接
+      connection.release();
+
+      // 返回成功的响应
+      res.json({
+        ok: true,
+        message: "授权成功",
+        data: {}, // 可根据需求调整
+      });
+    } catch (err) {
+      // 错误处理
+      if (connection) {
+        connection.release(); // 确保即使出错也释放连接
+      }
+
+      console.error("Error granting permission:", err);
+      res.status(500).json({
+        ok: false,
+        message: "授权失败，系统错误",
+      });
+    }
+  },
+
+  // POST /org3/updatepermissionStatus
+  async updatepermissionStatus(req, res) {
+    const { permissionId, objID, status } = req.body;
+    let connection;
+    try {
+      // 获取数据库连接
+      connection = await Pool.getConnection();
+
+      // 执行数据库查询
+      await connection.query(
+        "UPDATE permission SET permissionStatus = ? WHERE objID = ? AND permissionId = ?",
+        [status, objID, permissionId]
+      );
+      // 释放连接
+      connection.release();
+      // 返回成功的响应
+      res.json({
+        ok: true,
+        message: "权限状态更新成功",
+        data: {}, // 可根据需求调整
+      });
+    } catch (err) {
+      // 错误处理
+      if (connection) {
+        connection.release(); // 确保即使出错也释放连接
+      }
+      console.error("Error updating permission status:", err);
+      res.status(500).json({
+        ok: false,
+        message: "权限状态更新失败，系统错误",
       });
     }
   },
