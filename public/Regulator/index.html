@@ -165,6 +165,31 @@
         border-radius: 0;
         /* 可选：去掉圆角，更像侧边栏 */
     }
+
+    #lakeHistoryPanel.modal {
+        left: auto !important;
+        /* 干掉 left: 0 */
+        width: 380px !important;
+        /* 干掉 width: 100% */
+        height: 100vh !important;
+        /* 保持全高 */
+        right: 0 !important;
+        /* 强制贴右 */
+        transform: none !important;
+        /* 防止被其他 transform 影响 */
+        border-radius: 0;
+        /* 可选：去掉圆角，更像侧边栏 */
+    }
+
+    .close-btn {
+        position: absolute;
+        top: 10px;
+        right: 10px;
+        background: transparent;
+        border: none;
+        font-size: 1.5em;
+        cursor: pointer;
+    }
 </style>
 
 <body>
@@ -272,11 +297,21 @@
     <div id="plantHistoryPanel" class="modal" tabindex="-1">
         <div class="modal-content" style="padding: 20px;">
             <!-- 添加关闭按钮 -->
-            <button id="closePlantHistory" class="btn btn-close"
-                style="position: absolute; top: 10px; right: 10px; background: transparent; border: none; font-size: 1.5em;">&times;</button>
+            <button id="closePlantHistory" class="btn btn-close close-btn">&times;</button>
             <h5>植物历史记录</h5>
             <h6 id="plantInfo"></h6>
             <div id="plantHistoryDetails"></div>
+        </div>
+    </div>
+
+    <!-- 右侧显示湖泊历史记录的模态框 -->
+    <div id="lakeHistoryPanel" class="modal" tabindex="-1">
+        <div class="modal-content" style="padding: 20px;">
+            <!-- 添加关闭按钮 -->
+            <button id="closeLakeHistory" class="btn btn-close close-btn">&times;</button>
+            <h5>湖泊历史记录</h5>
+            <h6 id="lakeInfo"></h6>
+            <div id="lakeHistoryDetails"></div>
         </div>
     </div>
 
@@ -475,6 +510,71 @@
             document.getElementById('historyResult').innerHTML = `<p>查询成功！共 ${result.data.length} 条历史记录</p>`;
             if (QUERYCHAINAPI === "getHistryLake") {
                 new bootstrap.Modal(document.getElementById('historyModal')).hide();
+
+                // 打开右侧湖泊历史面板
+                document.getElementById('lakeHistoryPanel').style.display = 'block';
+                const lakeHistoryDetails = document.getElementById('lakeHistoryDetails');
+                const lakeInfo = document.getElementById('lakeInfo');
+                lakeHistoryDetails.innerHTML = '';
+                clearPreviousTrack();
+
+                let lakeMarkerAdded = false;   // 标记是否已经添加了第一个点
+
+                result.data.forEach((item, index) => {
+                    const {
+                        lakeID,
+                        name,
+                        waterQuality,
+                        temperature,
+                        depth,
+                        pollutantLevel,
+                        waterLevel,
+                        location: { latitude, longitude },
+                        timestamp
+                    } = item;
+
+                    const recordDiv = document.createElement('div');
+                    recordDiv.className = 'mb-3 card';
+                    recordDiv.style.width = '100%';
+                    recordDiv.innerHTML = `
+                        <div class="card-body">
+                            <h6 class="card-title">${name} (ID: ${lakeID})</h6>
+                            <p><strong>水质:</strong> <span class="badge bg-${waterQuality === 'Clear' ? 'success' : waterQuality.includes('Polluted') ? 'danger' : 'warning'}">${waterQuality}</span></p>
+                            <p><strong>温度:</strong> ${temperature}°C</p>
+                            <p><strong>深度:</strong> ${depth}m</p>
+                            <p><strong>污染物水平:</strong> ${pollutantLevel}</p>
+                            <p><strong>水位:</strong> ${waterLevel}m</p>
+                            <p><strong>记录时间:</strong> ${new Date(timestamp).toLocaleString()}</p>
+                        </div>
+                    `;
+                    lakeHistoryDetails.appendChild(recordDiv);
+
+                    // 只在地图上标记第一个点
+                    if (!lakeMarkerAdded) {
+                        lakeInfo.innerHTML = `湖泊名称: ${name}<br>湖泊ID: ${lakeID}`;
+
+                        const position = [parseFloat(longitude), parseFloat(latitude)]; // 高德是 [lng, lat]
+                        const marker = new AMap.Marker({
+                            position,
+                            title: `${name}（${lakeID}）`,
+                            icon: "https://webapi.amap.com/theme/v1.3/markers/n/mark_b.png"  // 蓝色水滴图标
+                        });
+                        marker.setMap(map);
+                        currentMarkers.push(marker);
+                        lakeMarkerAdded = true;
+                    }
+                });
+
+                // 自动缩放到标记点
+                if (currentMarkers.length > 0) {
+                    map.setFitView(currentMarkers);
+                }
+
+                document.getElementById('closeLakeHistory').addEventListener('click', () => {
+                    document.getElementById('lakeHistoryPanel').style.display = 'none';
+                    document.getElementById('lakeHistoryDetails').innerHTML = ''; 
+                });
+
             } else if (QUERYCHAINAPI === "getHistryPlant") {
                 new bootstrap.Modal(document.getElementById('historyModal')).hide();
 
@@ -539,7 +639,7 @@
                     document.getElementById('plantHistoryPanel').style.display = 'none';
                     document.getElementById('plantHistoryDetails').innerHTML = ''; // 清空历史记录
                     // 清除植物标记
-                    clearPreviousTrack();
+                    // clearPreviousTrack();
                 });
             }
 
@@ -596,7 +696,7 @@
                     const { latitude, longitude, timestamp } = item;
                     const position = [longitude, latitude]; // 经纬度反转： [longitude, latitude]
 
-                    // 延时处理：每个标记的延时间为 index * 500ms
+
                     setTimeout(() => {
                         // 创建标记
                         const marker = new AMap.Marker({
