@@ -1,0 +1,248 @@
+<!DOCTYPE html>
+<html lang="en">
+
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>申请审批</title>
+    <style>
+        body {
+            font-family: 'Arial', sans-serif;
+            margin: 0;
+            padding: 0;
+            background-color: #f4f7fc;
+        }
+
+        .tab {
+            display: flex;
+            justify-content: center;
+            margin-bottom: 20px;
+            background-color: #fff;
+            box-shadow: 0 2px 10px rgba(0, 0, 0, 0.1);
+        }
+
+        .tab button {
+            padding: 12px 20px;
+            cursor: pointer;
+            border: 1px solid #ddd;
+            background-color: #f9f9f9;
+            font-size: 16px;
+            color: #333;
+            transition: background-color 0.3s, color 0.3s;
+            flex: 1;
+            text-align: center;
+        }
+
+        .tab button:hover {
+            background-color: #007bff;
+            color: #fff;
+        }
+
+        .tab button.active {
+            background-color: #007bff;
+            color: #fff;
+            font-weight: bold;
+        }
+
+        .card {
+            border: 1px solid #ddd;
+            background-color: #fff;
+            border-radius: 8px;
+            padding: 20px;
+            margin: 10px 0;
+            box-shadow: 0 2px 8px rgba(0, 0, 0, 0.1);
+            transition: box-shadow 0.3s;
+        }
+
+        .card:hover {
+            box-shadow: 0 4px 16px rgba(0, 0, 0, 0.2);
+        }
+
+        .card p {
+            margin: 10px 0;
+            font-size: 14px;
+        }
+
+        .card button {
+            padding: 8px 16px;
+            margin-right: 10px;
+            cursor: pointer;
+            border: none;
+            border-radius: 4px;
+            background-color: #28a745;
+            color: #fff;
+            font-size: 14px;
+            transition: background-color 0.3s;
+        }
+
+        .card button:hover {
+            background-color: #218838;
+        }
+
+        .card select {
+            padding: 8px;
+            margin-right: 10px;
+            font-size: 14px;
+            border-radius: 4px;
+            border: 1px solid #ccc;
+        }
+
+        .card .confirm-btn {
+            background-color: #007bff;
+        }
+
+        .card .confirm-btn:hover {
+            background-color: #0056b3;
+        }
+
+        #content {
+            padding: 20px;
+        }
+    </style>
+</head>
+
+<body>
+
+    <!-- Tab Navigation -->
+    <div class="tab">
+        <button id="pendingTab" class="active">待审批</button>
+        <button id="approvedTab">已审批</button>
+    </div>
+
+    <!-- Content Section -->
+    <div id="content">
+        <!-- Pending Approvals will be loaded here -->
+    </div>
+
+    <script>
+
+        function getToken() {
+            return localStorage.getItem("token");
+        }
+
+        const apiBaseUrl = `${window.location.origin}/org3`;
+
+        let currentTab = 'pending'; // default to pending tab
+
+        // Function to render the approval cards
+        function renderPermissions(permissions, status) {
+            const contentDiv = document.getElementById('content');
+            contentDiv.innerHTML = ''; // Clear existing content
+
+            permissions.forEach(permission => {
+                const cardDiv = document.createElement('div');
+                cardDiv.classList.add('card');
+                cardDiv.innerHTML = `
+                    <p><strong>审批ID:</strong> ${permission.id}</p>
+                    <p><strong>申请ID:</strong> ${permission.objID}</p>
+                    <p><strong>权限ID:</strong> ${permission.permissionId}</p>
+                    <p><strong>当前状态:</strong> ${getStatusText(permission.permissionStatus)}</p>
+                    ${status === 'pending' ? `
+                    <button onclick="approvePermission(${permission.permissionId}, ${permission.objID})">通过</button>
+                    <button onclick="rejectPermission(${permission.permissionId}, ${permission.objID})">拒绝</button>
+                    ` : `
+                    <select id="statusSelect${permission.id}">
+                        <option value="1" ${permission.permissionStatus === 1 ? 'selected' : ''}>通过</option>
+                        <option value="2" ${permission.permissionStatus === 2 ? 'selected' : ''}>拒绝</option>
+                    </select>
+                    <button class="confirm-btn" onclick="updateStatus(${permission.permissionId}, ${permission.objID}, document.getElementById('statusSelect${permission.id}').value)">确认</button>
+                    `}
+                `;
+                contentDiv.appendChild(cardDiv);
+            });
+        }
+
+        // Helper function to get status text
+        function getStatusText(status) {
+            switch (status) {
+                case 1: return '通过';
+                case 0: return '待审核';
+                case 2: return '拒绝';
+                default: return '未知状态';
+            }
+        }
+
+        // Fetch pending approvals
+        async function fetchPermissions(status = 0) {
+            const response = await fetch(`${apiBaseUrl}/getPermissions`, {
+                method: 'GET',
+                headers: { 'Content-Type': 'application/json', "authorization": `Bearer ${getToken()}` }
+            });
+            const data = await response.json();
+            if (data.ok) {
+                const filteredPermissions = data.data.filter(permission => permission.permissionStatus === status);
+                renderPermissions(filteredPermissions, status === 0 ? 'pending' : 'approved');
+            } else {
+                alert('获取权限失败');
+            }
+        }
+
+        // Approve Permission
+        async function approvePermission(permissionId, objID) {
+            const response = await fetch(`${apiBaseUrl}/allowPermission`, {
+                method: 'POST',
+                headers: { 'Content-Type': 'application/json', "authorization": `Bearer ${getToken()}` },
+                body: JSON.stringify({ permissionId, objID })
+            });
+            const data = await response.json();
+            if (data.ok) {
+                alert('审批通过');
+                fetchPermissions(); // Refresh the permissions
+            } else {
+                alert('审批失败');
+            }
+        }
+
+        // Reject Permission
+        async function rejectPermission(permissionId, objID) {
+            const response = await fetch(`${apiBaseUrl}/updatepermissionStatus`, {
+                method: 'POST',
+                headers: { 'Content-Type': 'application/json', "authorization": `Bearer ${getToken()}` },
+                body: JSON.stringify({ permissionId, objID, status: 2 })
+            });
+            const data = await response.json();
+            if (data.ok) {
+                alert('审批拒绝');
+                fetchPermissions(); // Refresh the permissions
+            } else {
+                alert('拒绝失败');
+            }
+        }
+
+        // Update approval status (for approved list)
+        async function updateStatus(permissionId, objID, status) {
+            const response = await fetch(`${apiBaseUrl}/updatepermissionStatus`, {
+                method: 'POST',
+                headers: { 'Content-Type': 'application/json', "authorization": `Bearer ${getToken()}` },
+                body: JSON.stringify({ permissionId, objID, status })
+            });
+            const data = await response.json();
+            if (data.ok) {
+                alert(status === 1 ? '状态更新为通过' : '状态更新为拒绝');
+                fetchPermissions(); // Refresh the permissions
+            } else {
+                alert('状态更新失败');
+            }
+        }
+
+        // Event Listeners for Tab Switch
+        document.getElementById('pendingTab').addEventListener('click', () => {
+            currentTab = 'pending';
+            document.getElementById('pendingTab').classList.add('active');
+            document.getElementById('approvedTab').classList.remove('active');
+            fetchPermissions(0); // Fetch pending approvals
+        });
+
+        document.getElementById('approvedTab').addEventListener('click', () => {
+            currentTab = 'approved';
+            document.getElementById('approvedTab').classList.add('active');
+            document.getElementById('pendingTab').classList.remove('active');
+            fetchPermissions(1); // Fetch approved approvals
+        });
+
+        // Initial load for pending approvals
+        fetchPermissions(0);
+    </script>
+</body>
+
+</html>
