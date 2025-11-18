@@ -327,6 +327,49 @@ class EcoDataContract extends Contract {
     results.sort((a, b) => a.timestampMs - b.timestampMs);
     return JSON.stringify(results);
   }
+
+  // ============== 获取空气质量历史（时间范围）==============
+  async GetAirQualityHistory(ctx, stationID, startDate, endDate) {
+    const startMs = new Date(startDate).getTime();
+    const endMs = new Date(endDate).getTime();
+
+    if (isNaN(startMs) || isNaN(endMs)) {
+      throw new Error("startDate 和 endDate 必须是有效的 ISO 8601 日期格式");
+    }
+
+    const iterator = await ctx.stub.getStateByPartialCompositeKey("air~id~ts", [
+      stationID,
+    ]);
+
+    const results = [];
+
+    try {
+      let result = await iterator.next();
+      while (!result.done) {
+        const { key } = result.value;
+        const parts = ctx.stub.splitCompositeKey(key);
+        const ts = parseInt(parts.attributes[1], 10);
+
+        // 时间范围过滤
+        if (ts >= startMs && ts <= endMs) {
+          const assetID = `AIR-${stationID}-${ts}`;
+          const data = await ctx.stub.getState(assetID);
+          if (data && data.length > 0) {
+            results.push(JSON.parse(data.toString()));
+          }
+        }
+        result = await iterator.next();
+      }
+    } finally {
+      await iterator.close();
+    }
+
+    // 按时间升序返回（方便前端绘制趋势图）
+    results.sort((a, b) => a.timestampMs - b.timestampMs);
+
+    return JSON.stringify(results);
+  }
+
   // ============== 获取最新植物状态 ==============
   async GetLatestPlantStatus(ctx, plantID) {
     const latestKey = `latest~plant~${plantID}`;
@@ -433,7 +476,7 @@ class EcoDataContract extends Contract {
 
     const info = {
       chaincodeName: "Econdatacontract",
-      version: "1.0.6",
+      version: "1.0.7",
       description: "生态数据可信存储合约,修改了上一版,无法提交历史数据的痛点",
       database: "LevelDB",
       availableFunctions: [
@@ -452,13 +495,14 @@ class EcoDataContract extends Contract {
         "GetAnimalTrackByDateRange",
         "GetPlantHistory",
         "GetLakeHistory",
+        "GetAirQualityHistory",
 
         "GetCallerId",
         "help",
       ],
       currentCaller: { mspId, callerId },
-      lastUpdated: "2025-11-14",
-      sequence: "5",
+      lastUpdated: "2025-11-18",
+      sequence: "6",
     };
 
     return JSON.stringify(info, null, 2);
