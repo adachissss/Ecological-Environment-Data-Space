@@ -134,8 +134,8 @@
                 cardDiv.classList.add('card');
                 cardDiv.innerHTML = `
                     <p><strong>审批ID:</strong> ${permission.id}</p>
-                    <p><strong>申请ID:</strong> ${permission.objID}</p>
-                    <p><strong>权限ID:</strong> ${permission.permissionId}</p>
+                    <p><strong>申请查阅ID:</strong> ${permission.objID}</p>
+                    <p><strong>申请人ID:</strong> ${permission.permissionId}</p>
                     <p><strong>当前状态:</strong> ${getStatusText(permission.permissionStatus)}</p>
                     ${status === 'pending' ? `
                     <button onclick="approvePermission(${permission.permissionId}, ${permission.objID})">通过</button>
@@ -225,19 +225,19 @@
             }
         }
 
-        // Event Listeners for Tab Switch
+        
         document.getElementById('pendingTab').addEventListener('click', () => {
             currentTab = 'pending';
             document.getElementById('pendingTab').classList.add('active');
             document.getElementById('approvedTab').classList.remove('active');
-            fetchPermissions(0); // Fetch pending approvals
+            fetchPermissions(0); 
         });
 
         document.getElementById('approvedTab').addEventListener('click', () => {
             currentTab = 'approved';
             document.getElementById('approvedTab').classList.add('active');
             document.getElementById('pendingTab').classList.remove('active');
-            fetchPermissions(1); // Fetch approved approvals
+            fetchPermissions(1); 
         });
 
         // Initial load for pending approvals
