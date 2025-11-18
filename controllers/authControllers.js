@@ -23,7 +23,6 @@ const SECRET_KEY = "123213123121231";
  * @returns
  */
 const login = async (req, res) => {
-  // console.log("###### 登录路由访问 ######");
   const { userId, password } = req.body;
 
   if (!userId || !password) {
@@ -53,7 +52,7 @@ const login = async (req, res) => {
       callerId: user.callerId,
       institution: user.institution,
     });
-
+    console.log("生成的 token:", token);
     // console.log(`用户登录成功：${userId}`);
     res.json({ message: "登录成功", token, institution: user.institution ,userId:userId});
   } catch (error) {

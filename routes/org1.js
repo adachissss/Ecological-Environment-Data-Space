@@ -20,9 +20,11 @@ router.post("/metadata/plant", verifyToken, org1Controller.createPlantMetadata);
 router.get("/metadata/plant/:plantID", verifyToken, org1Controller.getPlantMetadata);
 router.post("/metadata/air", verifyToken, org1Controller.createAirMetadata);
 router.get("/metadata/air/:stationID", verifyToken, org1Controller.getAirMetadata);
-router.post("/chain/animal-track", verifyToken, org1Controller.createAnimalTrack);
-router.post("/chain/lake", verifyToken, org1Controller.createLakeData);
-router.post("/chain/plant", verifyToken, org1Controller.createPlantData);
-router.post("/chain/air-quality", verifyToken, org1Controller.createAirQualityData);
+
+// ============== 直接上链路由 ==============
+router.post("/chain/animal-track", org1Controller.createAnimalTrack);
+router.post("/chain/lake", org1Controller.createLakeData);
+router.post("/chain/plant", org1Controller.createPlantData);
+router.post("/chain/air-quality", org1Controller.createAirQualityData);
 
 module.exports = router;
