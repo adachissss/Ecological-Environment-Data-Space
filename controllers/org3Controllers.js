@@ -6,6 +6,7 @@ const {
 } = require("./chainController");
 const jwtUtil = require("../Utils/jwtController");
 const { getMyPermissions } = require("./org2Controllers");
+const e = require("express");
 module.exports = {
   /** 获取 Animal 表 */
   async getAllAnimalRecords(req, res) {
@@ -241,14 +242,82 @@ module.exports = {
   // GET /org3/getPermissions
   async getPermissions(req, res) {
     const connection = await Pool.getConnection();
-    const [rows] = await connection.query("SELECT * FROM permission");
-    connection.release();
 
-    res.json({
-      ok: true,
-      message: "获取权限成功",
-      data: rows,
-    });
+    try {
+      const [rows] = await connection.query("SELECT * FROM permission");
+
+      // 为每条权限记录添加详细信息
+      const permissionsWithDetails = [];
+
+      for (const row of rows) {
+        // 查询 assetType
+        const [assetTypeResult] = await connection.query(
+          "SELECT assetType FROM global_ids WHERE id = ?",
+          [row.objID]
+        );
+
+        if (assetTypeResult.length > 0) {
+          const assetType = assetTypeResult[0].assetType;
+
+          // 根据 assetType 查询对应表的详细信息
+          let detail = null;
+
+          switch (assetType.toLowerCase()) {
+            case "animal":
+              [detail] = await connection.query(
+                "SELECT * FROM Animal WHERE id = ?",
+                [row.objID]
+              );
+              break;
+            case "plant":
+              [detail] = await connection.query(
+                "SELECT * FROM Plant WHERE id = ?",
+                [row.objID]
+              );
+              break;
+            case "lake":
+              [detail] = await connection.query(
+                "SELECT * FROM Lake WHERE id = ?",
+                [row.objID]
+              );
+              break;
+            case "air":
+              [detail] = await connection.query(
+                "SELECT * FROM Air WHERE id = ?",
+                [row.objID]
+              );
+              break;
+          }
+
+          permissionsWithDetails.push({
+            ...row,
+            assetType: assetType,
+            detail: detail ? detail[0] : null,
+          });
+        } else {
+          permissionsWithDetails.push({
+            ...row,
+            assetType: null,
+            detail: null,
+          });
+        }
+      }
+
+      connection.release();
+      res.json({
+        ok: true,
+        message: "获取权限成功",
+        data: permissionsWithDetails,
+      });
+    } catch (error) {
+      connection.release();
+      console.error("Error:", error);
+      res.status(500).json({
+        ok: false,
+        message: "获取权限失败",
+        error: error.message,
+      });
+    }
   },
 
   // POST /org3/allowPermission

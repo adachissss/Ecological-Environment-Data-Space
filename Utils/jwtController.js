@@ -96,7 +96,6 @@ const jwtUtil = {
    */
   verifyTokenMiddleware(req, res, next) {
     try {
-      console.log("执行中间件验证Token");
 
       const authHeader = req.headers["authorization"];
       

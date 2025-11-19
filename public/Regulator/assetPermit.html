@@ -120,6 +120,49 @@
             return localStorage.getItem("token");
         }
 
+        function renderAssetDetails(assetType, detail) {
+            if (!detail || Object.keys(detail).length === 0) {
+                return '<p><em>暂无详细信息</em></p>';
+            }
+
+            switch (assetType) {
+                case 'Animal':
+                    return `
+                <p><strong>动物ID:</strong> ${detail.animalID || 'N/A'}</p>
+                <p><strong>动物名称:</strong> ${detail.animalName || 'N/A'}</p>
+                <p><strong>物种:</strong> ${detail.species || 'N/A'}</p>
+                <p><strong>状态:</strong> ${detail.status || 'N/A'}</p>
+                <p><strong>所有者ID:</strong> ${detail.ownerID || 'N/A'}</p>
+            `;
+                case 'Plant':
+                    return `
+                <p><strong>植物ID:</strong> ${detail.plantID || detail.id || 'N/A'}</p>
+                <p><strong>植物名称:</strong> ${detail.plantName || 'N/A'}</p>
+                <p><strong>物种:</strong> ${detail.species || 'N/A'}</p>
+                <p><strong>状态:</strong> ${detail.status || 'N/A'}</p>
+                <p><strong>所有者ID:</strong> ${detail.ownerID || 'N/A'}</p>
+
+            `;
+                case 'Lake':
+                    return `
+                <p><strong>湖泊ID:</strong> ${detail.lakeID || detail.id || 'N/A'}</p>
+                <p><strong>湖泊名称:</strong> ${detail.lakeName || 'N/A'}</p>
+            `;
+                case 'Air':
+                    return `
+                <p><strong>监测点ID:</strong> ${detail.stationID || detail.id || 'N/A'}</p>
+                <p><strong>监测点名称:</strong> ${detail.stationName || 'N/A'}</p>
+                <p><strong>观测点状态:</strong> ${detail.status || 'N/A'}</p>
+
+            `;
+                default:
+                    // 如果不知道具体类型，显示所有字段
+                    return Object.keys(detail).map(key =>
+                        `<p><strong>${key}:</strong> ${detail[key]}</p>`
+                    ).join('');
+            }
+        }
+
         const apiBaseUrl = `${window.location.origin}/org3`;
 
         let currentTab = 'pending'; // default to pending tab
@@ -132,10 +175,15 @@
             permissions.forEach(permission => {
                 const cardDiv = document.createElement('div');
                 cardDiv.classList.add('card');
+                const detail = permission.detail || {};
                 cardDiv.innerHTML = `
                     <p><strong>审批ID:</strong> ${permission.id}</p>
                     <p><strong>申请查阅ID:</strong> ${permission.objID}</p>
                     <p><strong>申请人ID:</strong> ${permission.permissionId}</p>
+                    <p><strong>资源类型:</strong> ${permission.assetType}</p>
+                    <div>
+                        ${renderAssetDetails(permission.assetType, detail)}
+                    </div>
                     <p><strong>当前状态:</strong> ${getStatusText(permission.permissionStatus)}</p>
                     ${status === 'pending' ? `
                     <button onclick="approvePermission(${permission.permissionId}, ${permission.objID})">通过</button>
@@ -225,19 +273,19 @@
             }
         }
 
-        
+
         document.getElementById('pendingTab').addEventListener('click', () => {
             currentTab = 'pending';
             document.getElementById('pendingTab').classList.add('active');
             document.getElementById('approvedTab').classList.remove('active');
-            fetchPermissions(0); 
+            fetchPermissions(0);
         });
 
         document.getElementById('approvedTab').addEventListener('click', () => {
             currentTab = 'approved';
             document.getElementById('approvedTab').classList.add('active');
             document.getElementById('pendingTab').classList.remove('active');
-            fetchPermissions(1); 
+            fetchPermissions(1);
         });
 
         // Initial load for pending approvals
