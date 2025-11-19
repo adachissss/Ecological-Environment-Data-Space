@@ -91,6 +91,8 @@ function switchTab(tab) {
   // 加载对应数据
   if (tab === 'permissions') {
     loadMyPermissions();
+  } else if (tab === 'hash-verify') {
+    loadHashVerifyTool();
   } else {
     loadAssets(tab);
   }
@@ -102,7 +104,8 @@ function getTabLabel(tab) {
     'lake': '湖泊',
     'air': '空气',
     'plant': '植物',
-    'permissions': '我的申请'
+    'permissions': '我的申请',
+    'hash-verify': '哈希验证'
   };
   return labels[tab] || tab;
 }
@@ -310,7 +313,7 @@ function renderPermissionStatus(asset, type) {
     // 已通过
     section.innerHTML = `
       <p>✅ 权限审核已通过，您可以查看该资产的链上数据</p>
-      <button class="btn-primary" onclick="loadChainData('${type}', '${asset.businessId}')">查看链上数据</button>
+      <button class="btn-primary" onclick="loadChainData('${type}', '${asset.businessId}', '${asset.name || ''}')">查看链上数据</button>
     `;
   } else if (asset.permissionStatus === 2) {
     // 已驳回
@@ -352,7 +355,7 @@ async function applyPermission(globalId, type) {
 }
 
 // 加载链上数据
-async function loadChainData(type, businessId) {
+async function loadChainData(type, businessId, assetName) {
   const section = document.getElementById("chain-data-section");
   const content = document.getElementById("chain-data-content");
   
@@ -376,23 +379,38 @@ async function loadChainData(type, businessId) {
     if (result.success) {
       const chainData = result.data;
       
+      console.log('链上数据加载成功，记录数:', chainData.length);
+      console.log('assetName:', assetName);
+      
       if (!chainData || chainData.length === 0) {
         content.innerHTML = `<p>该资产暂无链上数据</p>`;
         return;
       }
 
-      // 渲染链上数据
+      // 渲染链上数据（每条记录都有导出按钮）
       let dataHTML = `<div class="chain-data-list">`;
+      
       chainData.forEach((item, index) => {
+        const timestamp = item.Timestamp || item.timestamp || '未知时间';
+        const recordId = `record-${businessId}-${index}`;
+        // 将数据存储在全局变量中
+        window[recordId] = item;
+        
         dataHTML += `
           <div class="chain-data-item">
-            <h4>记录 #${index + 1}</h4>
+            <div style="display: flex; justify-content: space-between; align-items: center; margin-bottom: 10px;">
+              <h4>记录 #${index + 1} - ${timestamp}</h4>
+              <button class="btn-export-small" onclick="exportSingleRecord('${recordId}', '${businessId}', ${index + 1}, '${type}', '${(assetName || '').replace(/'/g, "\\'")}')">
+                📥 导出此记录
+              </button>
+            </div>
             <pre>${JSON.stringify(item, null, 2)}</pre>
           </div>
         `;
       });
       dataHTML += `</div>`;
       
+      console.log('生成的HTML长度:', dataHTML.length);
       content.innerHTML = dataHTML;
     } else {
       content.innerHTML = `<p style="color: red;">${result.message}</p>`;
@@ -546,7 +564,7 @@ let conversationHistory = []; // 保存对话历史
 
 // 修改原有的 loadChainData 函数，添加数据保存和 AI 按钮显示
 const originalLoadChainData = window.loadChainData;
-window.loadChainData = async function(type, businessId) {
+window.loadChainData = async function(type, businessId, assetName) {
   const section = document.getElementById("chain-data-section");
   const content = document.getElementById("chain-data-content");
   
@@ -580,13 +598,25 @@ window.loadChainData = async function(type, businessId) {
         return;
       }
 
-      // 渲染链上数据
+      // 渲染链上数据（添加导出按钮）
       let dataHTML = `<div class="chain-data-list">`;
+      
       dataHTML += `<h4>区块链数据记录（共 ${chainData.length} 条）</h4>`;
+      
       chainData.forEach((item, index) => {
+        const timestamp = item.Timestamp || item.timestamp || item.timestampMs ? new Date(item.timestampMs || item.timestamp).toLocaleString('zh-CN') : '未知时间';
+        const recordId = `record-${businessId}-${index}`;
+        // 将数据存储在全局变量中
+        window[recordId] = item;
+        
         dataHTML += `
           <div class="chain-data-item">
-            <h5>记录 #${index + 1}</h5>
+            <div style="display: flex; justify-content: space-between; align-items: center; margin-bottom: 10px;">
+              <h5>记录 #${index + 1} - ${timestamp}</h5>
+              <button class="btn-export-small" onclick="exportSingleRecord('${recordId}', '${businessId}', ${index + 1}, '${type}', '${(assetName || '').replace(/'/g, "\\'")}')">
+                📥 导出此记录
+              </button>
+            </div>
             <pre>${JSON.stringify(item, null, 2)}</pre>
           </div>
         `;
@@ -864,4 +894,333 @@ function addChatMessage(role, content) {
   chatMessages.scrollTop = chatMessages.scrollHeight;
   
   return messageId;
+}
+
+// 导出单条记录
+async function exportSingleRecord(recordId, businessId, recordIndex, assetType, assetName) {
+  try {
+    // 从全局变量中获取记录数据
+    const record = window[recordId];
+    if (!record) {
+      throw new Error('记录数据未找到');
+    }
+
+    const token = localStorage.getItem("token");
+    if (!token) {
+      alert("请先登录");
+      return;
+    }
+
+    // 下载JSON文件
+    const jsonResponse = await fetch('/org2/export/single-record', {
+      method: 'POST',
+      headers: {
+        'Content-Type': 'application/json',
+        'Authorization': `Bearer ${token}`
+      },
+      body: JSON.stringify({
+        assetType: assetType,
+        businessId: businessId,
+        recordIndex: recordIndex,
+        recordData: record
+      })
+    });
+
+    if (!jsonResponse.ok) {
+      const error = await jsonResponse.json();
+      throw new Error(error.message || 'Export failed');
+    }
+
+    const jsonBlob = await jsonResponse.blob();
+    const jsonUrl = window.URL.createObjectURL(jsonBlob);
+    const jsonLink = document.createElement('a');
+    jsonLink.href = jsonUrl;
+    jsonLink.download = `${businessId}-record-${recordIndex}.json`;
+    document.body.appendChild(jsonLink);
+    jsonLink.click();
+    document.body.removeChild(jsonLink);
+    window.URL.revokeObjectURL(jsonUrl);
+
+    // 等待一下再下载PDF
+    await new Promise(resolve => setTimeout(resolve, 500));
+
+    // 下载PDF证书
+    const pdfResponse = await fetch('/org2/export/single-record?type=certificate', {
+      method: 'POST',
+      headers: {
+        'Content-Type': 'application/json',
+        'Authorization': `Bearer ${token}`
+      },
+      body: JSON.stringify({
+        assetType: assetType,
+        businessId: businessId,
+        recordIndex: recordIndex,
+        recordData: record
+      })
+    });
+
+    if (!pdfResponse.ok) {
+      throw new Error('Certificate download failed');
+    }
+
+    const pdfBlob = await pdfResponse.blob();
+    const pdfUrl = window.URL.createObjectURL(pdfBlob);
+    const pdfLink = document.createElement('a');
+    pdfLink.href = pdfUrl;
+    pdfLink.download = `certificate-${businessId}-record-${recordIndex}.pdf`;
+    document.body.appendChild(pdfLink);
+    pdfLink.click();
+    document.body.removeChild(pdfLink);
+    window.URL.revokeObjectURL(pdfUrl);
+
+    // 显示成功提示
+    const tempDiv = document.createElement('div');
+    tempDiv.style.cssText = 'position: fixed; top: 20px; right: 20px; background: #4CAF50; color: white; padding: 15px 20px; border-radius: 8px; box-shadow: 0 4px 12px rgba(0,0,0,0.2); z-index: 10000;';
+    tempDiv.textContent = `✅ 记录 #${recordIndex} 导出成功！`;
+    document.body.appendChild(tempDiv);
+    setTimeout(() => {
+      tempDiv.remove();
+    }, 2000);
+
+  } catch (error) {
+    console.error('导出记录失败:', error);
+    alert('❌ 导出失败: ' + error.message);
+  }
+}
+
+// 旧的导出函数（保持兼容）
+async function exportChainData(assetType, businessId, assetName) {
+  return exportAllChainData(assetType, businessId, assetName);
+}
+
+// 旧的下载证书函数（保持兼容）
+async function downloadCertificate(assetType, businessId) {
+  // 已废弃，现在导出数据时会同时下载证书
+  return;
+}
+
+/**
+ * 加载哈希验证工具界面
+ */
+function loadHashVerifyTool() {
+  const tableContent = document.getElementById("table-content");
+  const pagination = document.getElementById("pagination");
+  pagination.style.display = "none";
+
+  tableContent.innerHTML = `
+    <div class="hash-verify-container">
+      <div class="verify-section">
+        <h2>🔐 数据完整性验证工具</h2>
+        <p class="section-desc">上传导出的JSON文件，系统将计算其SHA-256哈希值，您可以将其与证书上的哈希进行比对以验证数据完整性。</p>
+        
+        <div class="upload-section">
+          <div class="upload-area" id="upload-area">
+            <div class="upload-icon">📁</div>
+            <p class="upload-text">点击选择文件或拖拽文件到此处</p>
+            <p class="upload-hint">支持 .json 格式文件</p>
+            <input type="file" id="file-input" accept=".json" style="display: none;">
+          </div>
+        </div>
+
+        <div id="result-section" style="display: none;">
+          <div class="result-card">
+            <h3>📊 文件信息</h3>
+            <div class="info-row">
+              <span class="info-label">文件名:</span>
+              <span class="info-value" id="file-name">-</span>
+            </div>
+            <div class="info-row">
+              <span class="info-label">文件大小:</span>
+              <span class="info-value" id="file-size">-</span>
+            </div>
+            <div class="info-row">
+              <span class="info-label">计算时间:</span>
+              <span class="info-value" id="calc-time">-</span>
+            </div>
+          </div>
+
+          <div class="hash-result-card">
+            <h3>🔑 SHA-256 哈希值</h3>
+            <div class="hash-display" id="hash-value">-</div>
+            <button class="btn-copy" onclick="copyHash()">📋 复制哈希</button>
+          </div>
+
+          <div class="compare-section">
+            <h3>🔍 哈希比对</h3>
+            <p class="section-desc">将证书上的哈希值粘贴到下方进行比对：</p>
+            <textarea id="compare-hash" placeholder="粘贴证书上的哈希值（支持带或不带 0x 前缀）" rows="3"></textarea>
+            <button class="btn-compare" onclick="compareHash()">比对哈希</button>
+            <div id="compare-result" style="display: none;"></div>
+          </div>
+        </div>
+      </div>
+    </div>
+  `;
+
+  // 绑定上传事件
+  const uploadArea = document.getElementById('upload-area');
+  const fileInput = document.getElementById('file-input');
+
+  uploadArea.onclick = () => fileInput.click();
+
+  fileInput.onchange = (e) => {
+    const file = e.target.files[0];
+    if (file) handleFileUpload(file);
+  };
+
+  // 拖拽上传
+  uploadArea.ondragover = (e) => {
+    e.preventDefault();
+    uploadArea.style.borderColor = '#4CAF50';
+    uploadArea.style.background = '#f0f8f0';
+  };
+
+  uploadArea.ondragleave = (e) => {
+    e.preventDefault();
+    uploadArea.style.borderColor = '#ddd';
+    uploadArea.style.background = '#f9f9f9';
+  };
+
+  uploadArea.ondrop = (e) => {
+    e.preventDefault();
+    uploadArea.style.borderColor = '#ddd';
+    uploadArea.style.background = '#f9f9f9';
+    
+    const file = e.dataTransfer.files[0];
+    if (file) handleFileUpload(file);
+  };
+}
+
+/**
+ * 处理文件上传并计算哈希
+ */
+async function handleFileUpload(file) {
+  if (!file.name.endsWith('.json')) {
+    alert('⚠️ 请上传 JSON 格式的文件');
+    return;
+  }
+
+  const startTime = Date.now();
+  
+  try {
+    const fileContent = await file.text();
+    
+    // 尝试解析JSON并提取data字段用于哈希计算
+    let contentToHash = fileContent;
+    try {
+      const jsonData = JSON.parse(fileContent);
+      if (jsonData.exportInfo && jsonData.exportInfo.dataHash) {
+        // 只对data字段计算哈希（不包含动态的exportInfo）
+        contentToHash = JSON.stringify(jsonData.data, null, 2);
+        console.log('原始dataHash:', jsonData.exportInfo.dataHash);
+        console.log('用于哈希的数据字符串长度:', contentToHash.length);
+        console.log('用于哈希的数据前100字符:', contentToHash.substring(0, 100));
+      }
+    } catch (e) {
+      // 如果不是JSON或解析失败，使用原始内容
+      console.log('非JSON文件或解析失败，使用原始内容计算哈希');
+    }
+    
+    // 计算SHA-256哈希
+    const encoder = new TextEncoder();
+    const data = encoder.encode(contentToHash);
+    const hashBuffer = await crypto.subtle.digest('SHA-256', data);
+    const hashArray = Array.from(new Uint8Array(hashBuffer));
+    const hashHex = hashArray.map(b => b.toString(16).padStart(2, '0')).join('');
+    
+    console.log('前端计算的哈希:', '0x' + hashHex);
+    
+    const calcTime = Date.now() - startTime;
+    
+    // 显示结果
+    document.getElementById('result-section').style.display = 'block';
+    document.getElementById('file-name').textContent = file.name;
+    document.getElementById('file-size').textContent = formatFileSize(file.size);
+    document.getElementById('calc-time').textContent = calcTime + ' ms';
+    document.getElementById('hash-value').textContent = '0x' + hashHex;
+    document.getElementById('compare-result').style.display = 'none';
+    document.getElementById('compare-hash').value = '';
+    
+    // 滚动到结果区域
+    document.getElementById('result-section').scrollIntoView({ behavior: 'smooth' });
+    
+  } catch (error) {
+    console.error('文件处理失败:', error);
+    alert('❌ 文件处理失败: ' + error.message);
+  }
+}
+
+/**
+ * 复制哈希值
+ */
+function copyHash() {
+  const hashValue = document.getElementById('hash-value').textContent;
+  navigator.clipboard.writeText(hashValue).then(() => {
+    const btn = event.target;
+    const originalText = btn.textContent;
+    btn.textContent = '✅ 已复制';
+    btn.style.background = '#4CAF50';
+    setTimeout(() => {
+      btn.textContent = originalText;
+      btn.style.background = '';
+    }, 2000);
+  }).catch(err => {
+    alert('复制失败，请手动复制');
+  });
+}
+
+/**
+ * 比对哈希值
+ */
+function compareHash() {
+  const calculatedHash = document.getElementById('hash-value').textContent.toLowerCase();
+  let inputHash = document.getElementById('compare-hash').value.trim().toLowerCase();
+  
+  if (!inputHash) {
+    alert('⚠️ 请输入要比对的哈希值');
+    return;
+  }
+  
+  // 移除可能的 0x 前缀
+  if (inputHash.startsWith('0x')) {
+    inputHash = inputHash.substring(2);
+  }
+  
+  const calculatedHashClean = calculatedHash.startsWith('0x') ? calculatedHash.substring(2) : calculatedHash;
+  
+  const resultDiv = document.getElementById('compare-result');
+  resultDiv.style.display = 'block';
+  
+  if (calculatedHashClean === inputHash) {
+    resultDiv.innerHTML = `
+      <div class="compare-success">
+        <div class="success-icon">✅</div>
+        <h4>验证通过</h4>
+        <p>哈希值完全匹配，数据完整性正常，未被篡改。</p>
+      </div>
+    `;
+  } else {
+    resultDiv.innerHTML = `
+      <div class="compare-fail">
+        <div class="fail-icon">❌</div>
+        <h4>验证失败</h4>
+        <p>哈希值不匹配，数据可能已被修改或损坏。</p>
+        <div class="hash-diff">
+          <div><strong>计算值:</strong> ${calculatedHash}</div>
+          <div><strong>输入值:</strong> 0x${inputHash}</div>
+        </div>
+      </div>
+    `;
+  }
+  
+  resultDiv.scrollIntoView({ behavior: 'smooth', block: 'nearest' });
+}
+
+/**
+ * 格式化文件大小
+ */
+function formatFileSize(bytes) {
+  if (bytes < 1024) return bytes + ' B';
+  if (bytes < 1024 * 1024) return (bytes / 1024).toFixed(2) + ' KB';
+  return (bytes / (1024 * 1024)).toFixed(2) + ' MB';
 }

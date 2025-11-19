@@ -527,59 +527,14 @@
   <body>
     <div class="container">
       <div class="header">
-        <h1>
-          EcoData Space
-          <span>生态环境数据空间</span>
-        </h1>
-        <div class="user-area">
-          <span id="username">User</span>
-          <span style="opacity:0.3">/</span>
-          <span>Org1</span>
-          <button class="btn-logout" onclick="logout()">Log out</button>
-          <button class="btn-create" onclick="openCreateModal()">+ New Asset</button>
-        </div>
-      </div>
-
-      <div>
-        <div class="section-subtitle">Overview</div>
-        <h2 class="section-title">Dashboard</h2>
-      </div>
-      
-      <div class="stats-grid" style="margin-top: 30px;">
-        <div class="stat-card" onclick="switchTab('animal')">
-          <div class="stat-card-bg bg-animal"></div>
-          <div class="stat-info">
-            <span class="sub-label">Animal Tracks</span>
-            <h3>Wildlife Tracking</h3>
-            <span class="sub-label" style="margin-top: 5px; opacity: 0.8;">动物轨迹数据监控</span>
-            <div class="number" id="animal-count">Loading...</div>
-          </div>
-        </div>
-        <div class="stat-card" onclick="switchTab('lake')">
-          <div class="stat-card-bg bg-lake"></div>
-          <div class="stat-info">
-            <span class="sub-label">Water Resources</span>
-            <h3>Lake Monitoring</h3>
-            <span class="sub-label" style="margin-top: 5px; opacity: 0.8;">湖泊水质实时监测</span>
-            <div class="number" id="lake-count">Loading...</div>
-          </div>
-        </div>
-        <div class="stat-card" onclick="switchTab('air')">
-          <div class="stat-card-bg bg-air"></div>
-          <div class="stat-info">
-            <span class="sub-label">Atmosphere</span>
-            <h3>Air Quality</h3>
-            <span class="sub-label" style="margin-top: 5px; opacity: 0.8;">空气质量指数分析</span>
-            <div class="number" id="air-count">Loading...</div>
-          </div>
-        </div>
-        <div class="stat-card" onclick="switchTab('plant')">
-          <div class="stat-card-bg bg-plant"></div>
-          <div class="stat-info">
-            <span class="sub-label">Vegetation</span>
-            <h3>Flora Distribution</h3>
-            <span class="sub-label" style="margin-top: 5px; opacity: 0.8;">珍稀植物分布图谱</span>
-            <div class="number" id="plant-count">Loading...</div>
+        <h1>🌿 生态环境数据空间 - 数据提供方</h1>
+        <div class="actions">
+          <button class="btn-create" onclick="openRegisterMetadataModal()" style="background: #3498db;">📝 注册元数据</button>
+          <button class="btn-create" onclick="openUploadDataModal()">⛓️ 资产数据提交</button>
+          <div class="user-info">
+            <span>👤 <strong id="username">加载中...</strong></span>
+            <span>🏢 Org1 (数据提供方)</span>
+            <button class="btn-logout" onclick="logout()">退出登录</button>
           </div>
         </div>
       </div>
@@ -619,42 +574,87 @@
       </div>
     </div>
 
-    <div id="createModal" class="modal">
+    <!-- 创建资产模态窗口 -->
+    <!-- 注册元数据模态窗口 -->
+    <div id="registerMetadataModal" class="modal">
       <div class="modal-content">
         <div class="modal-header">
-          <h2>Create New Asset</h2>
-          <button class="close-btn" onclick="closeCreateModal()">&times;</button>
+          <h2>📝 注册元数据</h2>
+          <button class="close-btn" onclick="closeRegisterMetadataModal()">&times;</button>
         </div>
         <div class="modal-body">
-          <div id="create-message" class="message"></div>
+          <div id="register-message" class="message"></div>
           
-          <p style="margin-bottom: 15px; color:#666; font-size:13px;">Select Asset Type / 请选择资产类型</p>
-          <div id="type-selector" class="asset-type-selector">
-            <div class="asset-type-card" onclick="selectAssetType('animal')">
+          <!-- 选择资产类型 -->
+          <div id="register-type-selector" class="asset-type-selector">
+            <div class="asset-type-card" onclick="selectRegisterAssetType('animal')">
               <div class="icon">🦁</div>
               <div class="name">Animal</div>
             </div>
-            <div class="asset-type-card" onclick="selectAssetType('lake')">
+            <div class="asset-type-card" onclick="selectRegisterAssetType('lake')">
               <div class="icon">🏞️</div>
               <div class="name">Lake</div>
             </div>
-            <div class="asset-type-card" onclick="selectAssetType('air')">
+            <div class="asset-type-card" onclick="selectRegisterAssetType('air')">
               <div class="icon">🌤️</div>
               <div class="name">Air</div>
             </div>
-            <div class="asset-type-card" onclick="selectAssetType('plant')">
+            <div class="asset-type-card" onclick="selectRegisterAssetType('plant')">
               <div class="icon">🌿</div>
               <div class="name">Plant</div>
             </div>
           </div>
 
-          <form id="createForm" style="display:none; margin-top: 20px;">
-            <div id="create-form-fields"></div>
+          <!-- 注册表单 -->
+          <form id="registerForm" style="display:none;">
+            <div id="register-form-fields"></div>
           </form>
         </div>
         <div class="modal-footer">
-          <button type="button" class="btn-large btn-secondary" onclick="closeCreateModal()">Cancel</button>
-          <button type="button" class="btn-large btn-primary" id="submitCreateBtn" onclick="submitCreate()" style="display:none;">Submit</button>
+          <button type="button" class="btn-large btn-secondary" onclick="closeRegisterMetadataModal()">取消</button>
+          <button type="button" class="btn-large" id="submitRegisterBtn" onclick="submitRegisterMetadata()" style="display:none; background: #3498db; color: white;">📝 注册元数据</button>
+        </div>
+      </div>
+    </div>
+
+    <!-- 资产数据提交模态窗口 -->
+    <div id="uploadDataModal" class="modal">
+      <div class="modal-content">
+        <div class="modal-header">
+          <h2>⛓️ 资产数据提交</h2>
+          <button class="close-btn" onclick="closeUploadDataModal()">&times;</button>
+        </div>
+        <div class="modal-body">
+          <div id="upload-message" class="message"></div>
+          
+          <!-- 选择资产类型 -->
+          <div id="upload-type-selector" class="asset-type-selector">
+            <div class="asset-type-card" onclick="selectUploadAssetType('animal')">
+              <div class="icon">🦁</div>
+              <div class="name">动物轨迹</div>
+            </div>
+            <div class="asset-type-card" onclick="selectUploadAssetType('lake')">
+              <div class="icon">🏞️</div>
+              <div class="name">湖泊数据</div>
+            </div>
+            <div class="asset-type-card" onclick="selectUploadAssetType('air')">
+              <div class="icon">🌤️</div>
+              <div class="name">空气质量</div>
+            </div>
+            <div class="asset-type-card" onclick="selectUploadAssetType('plant')">
+              <div class="icon">🌿</div>
+              <div class="name">植物数据</div>
+            </div>
+          </div>
+
+          <!-- 上传表单 -->
+          <form id="uploadForm" style="display:none;">
+            <div id="upload-form-fields"></div>
+          </form>
+        </div>
+        <div class="modal-footer">
+          <button type="button" class="btn-large btn-secondary" onclick="closeUploadDataModal()">取消</button>
+          <button type="button" class="btn-large btn-primary" id="submitUploadBtn" onclick="submitUploadData()" style="display:none;">⛓️ 上传到区块链</button>
         </div>
       </div>
     </div>

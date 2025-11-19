@@ -282,6 +282,8 @@ function renderLakeTable(data) {
           <th>ID</th>
           <th>湖泊ID</th>
           <th>湖泊名称</th>
+          <th>纬度</th>
+          <th>经度</th>
           <th>状态</th>
         </tr>
       </thead>
@@ -293,6 +295,8 @@ function renderLakeTable(data) {
             <td><small>${item.id}</small></td>
             <td><strong>${item.lakeID}</strong></td>
             <td>${item.lakeName || '-'}</td>
+            <td>${item.latitude || '-'}</td>
+            <td>${item.longitude || '-'}</td>
             <td><span class="status-badge status-${item.status}">${item.status}</span></td>
           </tr>
         `
@@ -304,7 +308,6 @@ function renderLakeTable(data) {
 }
 
 // 渲染空气质量表格
-// 渲染空气质量表格
 function renderAirTable(data) {
   return `
     <table>
@@ -313,6 +316,8 @@ function renderAirTable(data) {
           <th>ID</th>
           <th>监测站ID</th>
           <th>监测站名称</th>
+          <th>纬度</th>
+          <th>经度</th>
           <th>状态</th>
         </tr>
       </thead>
@@ -322,8 +327,10 @@ function renderAirTable(data) {
             (item) => `
           <tr>
             <td><small>${item.id}</small></td>
-            <td><strong>${item.airID}</strong></td>
-            <td>${item.airName || '-'}</td>
+            <td><strong>${item.stationID}</strong></td>
+            <td>${item.stationName || '-'}</td>
+            <td>${item.latitude || '-'}</td>
+            <td>${item.longitude || '-'}</td>
             <td><span class="status-badge status-${item.status}">${item.status}</span></td>
           </tr>
         `
@@ -344,6 +351,8 @@ function renderPlantTable(data) {
           <th>植物ID</th>
           <th>植物名称</th>
           <th>物种</th>
+          <th>纬度</th>
+          <th>经度</th>
           <th>状态</th>
         </tr>
       </thead>
@@ -356,6 +365,8 @@ function renderPlantTable(data) {
             <td><strong>${item.plantID}</strong></td>
             <td>${item.plantName || '-'}</td>
             <td>${item.species || '-'}</td>
+            <td>${item.latitude || '-'}</td>
+            <td>${item.longitude || '-'}</td>
             <td><span class="status-badge status-${item.status}">${item.status}</span></td>
           </tr>
         `
@@ -590,7 +601,8 @@ function openCreateModal() {
   document.getElementById('createModal').classList.add('show');
   document.getElementById('type-selector').style.display = 'grid';
   document.getElementById('createForm').style.display = 'none';
-  document.getElementById('submitCreateBtn').style.display = 'none';
+  document.getElementById('registerMetadataBtn').style.display = 'none';
+  document.getElementById('uploadToChainBtn').style.display = 'none';
   document.getElementById('create-message').textContent = '';
   selectedCreateType = '';
 }
@@ -609,7 +621,8 @@ function selectAssetType(type) {
   formFields.innerHTML = getCreateFormFields(type);
   
   document.getElementById('createForm').style.display = 'block';
-  document.getElementById('submitCreateBtn').style.display = 'block';
+  document.getElementById('registerMetadataBtn').style.display = 'inline-block';
+  document.getElementById('uploadToChainBtn').style.display = 'inline-block';
   
   // 为各类型ID字段添加自动查询监听
   setTimeout(() => {
@@ -834,7 +847,8 @@ function getCreateFormFields(type) {
   }
 }
 
-async function submitCreate() {
+// 步骤1：注册元数据到数据库
+async function registerMetadata() {
   const messageEl = document.getElementById('create-message');
   messageEl.className = '';
   messageEl.textContent = '';
@@ -858,12 +872,11 @@ async function submitCreate() {
 
   try {
     messageEl.className = 'message show';
-    messageEl.textContent = '正在检查元数据...';
+    messageEl.textContent = '正在注册元数据...';
     messageEl.style.display = 'block';
     messageEl.style.background = '#d1ecf1';
     messageEl.style.color = '#0c5460';
 
-    // 第一步：尝试创建元数据（如果已存在则跳过）
     const metadataEndpoints = {
       'animal': '/org1/metadata/animal',
       'lake': '/org1/metadata/lake',
@@ -882,18 +895,61 @@ async function submitCreate() {
 
     const metadataResult = await metadataResponse.json();
 
-    // 如果元数据已存在（409），继续上链；如果是其他错误，则抛出
-    if (!metadataResponse.ok && metadataResponse.status !== 409) {
-      throw new Error(metadataResult.message || '元数据创建失败');
-    }
-
-    if (metadataResponse.status === 409) {
-      messageEl.textContent = '元数据已存在，正在上传到区块链...';
+    if (metadataResponse.ok && metadataResult.success) {
+      messageEl.className = 'message success show';
+      messageEl.textContent = '✅ 元数据注册成功！现在可以上传详细数据到区块链';
+      messageEl.style.display = 'block';
+      
+      // 刷新列表
+      setTimeout(() => {
+        loadSummary();
+        loadAssets(currentTab);
+      }, 1000);
+    } else if (metadataResponse.status === 409) {
+      messageEl.className = 'message error show';
+      messageEl.textContent = '该ID的元数据已存在';
+      messageEl.style.display = 'block';
     } else {
-      messageEl.textContent = '元数据创建成功，正在上传到区块链...';
+      throw new Error(metadataResult.message || '元数据注册失败');
     }
+  } catch (error) {
+    console.error('注册元数据失败:', error);
+    messageEl.className = 'message error show';
+    messageEl.textContent = '❌ ' + error.message;
+    messageEl.style.display = 'block';
+  }
+}
 
-    // 第二步：上链
+// 步骤2：上传数据到区块链
+async function uploadToChain() {
+  const messageEl = document.getElementById('create-message');
+  messageEl.className = '';
+  messageEl.textContent = '';
+  messageEl.style.display = 'none';
+  
+  if (!selectedCreateType) {
+    messageEl.className = 'message error show';
+    messageEl.textContent = '请选择资产类型';
+    messageEl.style.display = 'block';
+    return;
+  }
+
+  // 收集表单数据
+  const formData = collectCreateFormData(selectedCreateType);
+  if (!formData) {
+    messageEl.className = 'message error show';
+    messageEl.textContent = '请填写所有必填字段';
+    messageEl.style.display = 'block';
+    return;
+  }
+
+  try {
+    messageEl.className = 'message show';
+    messageEl.textContent = '正在上传到区块链...';
+    messageEl.style.display = 'block';
+    messageEl.style.background = '#d1ecf1';
+    messageEl.style.color = '#0c5460';
+
     const chainEndpoints = {
       'animal': '/org1/chain/animal-track',
       'lake': '/org1/chain/lake',
@@ -914,7 +970,7 @@ async function submitCreate() {
 
     if (chainResponse.ok && chainResult.success) {
       messageEl.className = 'message success show';
-      messageEl.textContent = '创建成功！元数据已保存，详细数据已上链';
+      messageEl.textContent = '✅ 上链成功！数据已写入区块链';
       messageEl.style.display = 'block';
       
       setTimeout(() => {
@@ -926,7 +982,7 @@ async function submitCreate() {
       throw new Error(chainResult.message || '上链失败');
     }
   } catch (error) {
-    console.error('创建资产失败:', error);
+    console.error('上链失败:', error);
     messageEl.className = 'message error show';
     messageEl.textContent = error.message || '创建失败，请稍后重试';
     messageEl.style.display = 'block';
@@ -1626,3 +1682,771 @@ function logout() {
   localStorage.removeItem("institution");
   window.location.href = "../login.html";
 }
+
+// ========================================
+// 注册元数据模态窗口相关函数
+// ========================================
+let selectedRegisterType = '';
+
+function openRegisterMetadataModal() {
+  document.getElementById('registerMetadataModal').classList.add('show');
+  document.getElementById('register-type-selector').style.display = 'grid';
+  document.getElementById('registerForm').style.display = 'none';
+  document.getElementById('submitRegisterBtn').style.display = 'none';
+  document.getElementById('register-message').textContent = '';
+  selectedRegisterType = '';
+}
+
+function closeRegisterMetadataModal() {
+  document.getElementById('registerMetadataModal').classList.remove('show');
+  if (document.getElementById('registerForm')) {
+    document.getElementById('registerForm').reset();
+  }
+  selectedRegisterType = '';
+}
+
+function selectRegisterAssetType(type) {
+  selectedRegisterType = type;
+  document.getElementById('register-type-selector').style.display = 'none';
+  
+  const formFields = document.getElementById('register-form-fields');
+  formFields.innerHTML = getRegisterMetadataFormFields(type);
+  
+  document.getElementById('registerForm').style.display = 'block';
+  document.getElementById('submitRegisterBtn').style.display = 'inline-block';
+}
+
+function getRegisterMetadataFormFields(type) {
+  switch(type) {
+    case 'animal':
+      return `
+        <div class="form-grid">
+          <div class="form-group">
+            <label>动物ID <span class="required">*</span></label>
+            <input type="text" id="register-animal-id" required placeholder="如: A001">
+            <small style="color:#999;">业务编号，用于标识该动物</small>
+          </div>
+          <div class="form-group">
+            <label>动物名称 <span class="required">*</span></label>
+            <input type="text" id="register-animal-name" required placeholder="如: 东北虎">
+          </div>
+          <div class="form-group">
+            <label>物种 <span class="required">*</span></label>
+            <input type="text" id="register-species" required placeholder="如: 虎">
+          </div>
+        </div>
+      `;
+    
+    case 'lake':
+      return `
+        <div class="form-grid">
+          <div class="form-group">
+            <label>湖泊ID <span class="required">*</span></label>
+            <input type="text" id="register-lake-id" required placeholder="如: L001">
+            <small style="color:#999;">业务编号</small>
+          </div>
+          <div class="form-group">
+            <label>湖泊名称 <span class="required">*</span></label>
+            <input type="text" id="register-lake-name" required placeholder="如: 洞庭湖">
+          </div>
+          <div class="form-group">
+            <label>纬度 <span class="required">*</span></label>
+            <input type="number" step="any" id="register-lake-latitude" required placeholder="如: 29.0">
+            <small style="color:#999;">湖泊固定位置</small>
+          </div>
+          <div class="form-group">
+            <label>经度 <span class="required">*</span></label>
+            <input type="number" step="any" id="register-lake-longitude" required placeholder="如: 113.0">
+            <small style="color:#999;">湖泊固定位置</small>
+          </div>
+        </div>
+      `;
+    
+    case 'air':
+      return `
+        <div class="form-grid">
+          <div class="form-group">
+            <label>监测站ID <span class="required">*</span></label>
+            <input type="text" id="register-air-id" required placeholder="如: AIR001">
+            <small style="color:#999;">业务编号，用于标识该监测站</small>
+          </div>
+          <div class="form-group">
+            <label>监测站名称 <span class="required">*</span></label>
+            <input type="text" id="register-air-name" required placeholder="如: 缙云一号观测站">
+          </div>
+          <div class="form-group">
+            <label>纬度 <span class="required">*</span></label>
+            <input type="number" step="any" id="register-air-latitude" required placeholder="如: 39.9">
+            <small style="color:#999;">监测站固定位置</small>
+          </div>
+          <div class="form-group">
+            <label>经度 <span class="required">*</span></label>
+            <input type="number" step="any" id="register-air-longitude" required placeholder="如: 116.4">
+            <small style="color:#999;">监测站固定位置</small>
+          </div>
+        </div>
+      `;
+    
+    case 'plant':
+      return `
+        <div class="form-grid">
+          <div class="form-group">
+            <label>植物ID <span class="required">*</span></label>
+            <input type="text" id="register-plant-id" required placeholder="如: P001">
+            <small style="color:#999;">业务编号</small>
+          </div>
+          <div class="form-group">
+            <label>植物名称 <span class="required">*</span></label>
+            <input type="text" id="register-plant-name" required placeholder="如: 银杏">
+          </div>
+          <div class="form-group">
+            <label>物种 <span class="required">*</span></label>
+            <input type="text" id="register-plant-species" required placeholder="如: 银杏科">
+          </div>
+          <div class="form-group">
+            <label>纬度 <span class="required">*</span></label>
+            <input type="number" step="any" id="register-plant-latitude" required placeholder="如: 30.5">
+            <small style="color:#999;">植物固定位置</small>
+          </div>
+          <div class="form-group">
+            <label>经度 <span class="required">*</span></label>
+            <input type="number" step="any" id="register-plant-longitude" required placeholder="如: 120.2">
+            <small style="color:#999;">植物固定位置</small>
+          </div>
+        </div>
+      `;
+    
+    default:
+      return '<p>请选择资产类型</p>';
+  }
+}
+
+async function submitRegisterMetadata() {
+  const messageEl = document.getElementById('register-message');
+  messageEl.className = '';
+  messageEl.textContent = '';
+  messageEl.style.display = 'none';
+  
+  if (!selectedRegisterType) {
+    messageEl.className = 'message error show';
+    messageEl.textContent = '请选择资产类型';
+    messageEl.style.display = 'block';
+    return;
+  }
+
+  let metadata = {};
+  
+  try {
+    switch(selectedRegisterType) {
+      case 'animal':
+        const animalID = document.getElementById('register-animal-id')?.value;
+        const animalName = document.getElementById('register-animal-name')?.value;
+        const species = document.getElementById('register-species')?.value;
+        if (!animalID || !animalName || !species) {
+          throw new Error('请填写所有必填字段');
+        }
+        metadata = { animalID, animalName, species };
+        break;
+      
+      case 'lake':
+        const lakeID = document.getElementById('register-lake-id')?.value;
+        const lakeName = document.getElementById('register-lake-name')?.value;
+        const lakeLat = document.getElementById('register-lake-latitude')?.value;
+        const lakeLng = document.getElementById('register-lake-longitude')?.value;
+        if (!lakeID || !lakeName || !lakeLat || !lakeLng) {
+          throw new Error('请填写所有必填字段');
+        }
+        metadata = { lakeID, lakeName, latitude: parseFloat(lakeLat), longitude: parseFloat(lakeLng) };
+        break;
+      
+      case 'air':
+        const stationID = document.getElementById('register-air-id')?.value;
+        const stationName = document.getElementById('register-air-name')?.value;
+        const airLat = document.getElementById('register-air-latitude')?.value;
+        const airLng = document.getElementById('register-air-longitude')?.value;
+        if (!stationID || !stationName || !airLat || !airLng) {
+          throw new Error('请填写所有必填字段');
+        }
+        metadata = { stationID, stationName, latitude: parseFloat(airLat), longitude: parseFloat(airLng) };
+        break;
+      
+      case 'plant':
+        const plantID = document.getElementById('register-plant-id')?.value;
+        const plantName = document.getElementById('register-plant-name')?.value;
+        const plantSpecies = document.getElementById('register-plant-species')?.value;
+        const plantLat = document.getElementById('register-plant-latitude')?.value;
+        const plantLng = document.getElementById('register-plant-longitude')?.value;
+        if (!plantID || !plantName || !plantSpecies || !plantLat || !plantLng) {
+          throw new Error('请填写所有必填字段');
+        }
+        metadata = { plantID, plantName, species: plantSpecies, latitude: parseFloat(plantLat), longitude: parseFloat(plantLng) };
+        break;
+      
+      default:
+        throw new Error('未知的资产类型');
+    }
+    
+    messageEl.className = 'message show';
+    messageEl.textContent = '正在注册元数据...';
+    messageEl.style.display = 'block';
+    messageEl.style.background = '#d1ecf1';
+    messageEl.style.color = '#0c5460';
+
+    const metadataEndpoints = {
+      'animal': '/org1/metadata/animal',
+      'lake': '/org1/metadata/lake',
+      'plant': '/org1/metadata/plant',
+      'air': '/org1/metadata/air'
+    };
+
+    const response = await fetch(`${API_BASE_URL}${metadataEndpoints[selectedRegisterType]}`, {
+      method: 'POST',
+      headers: {
+        'Content-Type': 'application/json',
+        Authorization: `Bearer ${getToken()}`
+      },
+      body: JSON.stringify(metadata)
+    });
+
+    const result = await response.json();
+
+    if (response.ok && result.success) {
+      messageEl.className = 'message success show';
+      messageEl.textContent = '✅ 元数据注册成功！';
+      messageEl.style.display = 'block';
+      
+      setTimeout(() => {
+        closeRegisterMetadataModal();
+        loadSummary();
+        loadAssets(currentTab);
+      }, 2000);
+    } else if (response.status === 409) {
+      messageEl.className = 'message error show';
+      messageEl.textContent = '该ID的元数据已存在';
+      messageEl.style.display = 'block';
+    } else {
+      throw new Error(result.message || '元数据注册失败');
+    }
+  } catch (error) {
+    console.error('注册元数据失败:', error);
+    messageEl.className = 'message error show';
+    messageEl.textContent = '❌ ' + error.message;
+    messageEl.style.display = 'block';
+  }
+}
+
+// ========================================
+// 资产数据提交模态窗口相关函数
+// ========================================
+let selectedUploadType = '';
+
+function openUploadDataModal() {
+  document.getElementById('uploadDataModal').classList.add('show');
+  document.getElementById('upload-type-selector').style.display = 'grid';
+  document.getElementById('uploadForm').style.display = 'none';
+  document.getElementById('submitUploadBtn').style.display = 'none';
+  document.getElementById('upload-message').textContent = '';
+  selectedUploadType = '';
+}
+
+function closeUploadDataModal() {
+  document.getElementById('uploadDataModal').classList.remove('show');
+  if (document.getElementById('uploadForm')) {
+    document.getElementById('uploadForm').reset();
+  }
+  selectedUploadType = '';
+}
+
+function selectUploadAssetType(type) {
+  selectedUploadType = type;
+  document.getElementById('upload-type-selector').style.display = 'none';
+  
+  const formFields = document.getElementById('upload-form-fields');
+  formFields.innerHTML = getUploadDataFormFields(type);
+  
+  document.getElementById('uploadForm').style.display = 'block';
+  document.getElementById('submitUploadBtn').style.display = 'inline-block';
+}
+
+function getUploadDataFormFields(type) {
+  switch(type) {
+    case 'animal':
+      return `
+        <h3 style="color:#667eea;margin-bottom:15px;">资产信息</h3>
+        <div class="form-grid">
+          <div class="form-group">
+            <label>动物ID <span class="required">*</span></label>
+            <input type="text" id="upload-animal-id" required placeholder="如: A001" onblur="queryAnimalInfo(this.value)">
+            <small style="color:#999;">必须是已注册的动物ID</small>
+          </div>
+          <div class="form-group">
+            <label>动物名称</label>
+            <input type="text" id="upload-animal-name" readonly style="background-color: #f5f5f5;">
+            <small id="upload-animal-name-hint" style="color:#999;">自动填充</small>
+          </div>
+          <div class="form-group">
+            <label>物种</label>
+            <input type="text" id="upload-species" readonly style="background-color: #f5f5f5;">
+            <small id="upload-species-hint" style="color:#999;">自动填充</small>
+          </div>
+        </div>
+        
+        <h3 style="color:#667eea;margin:25px 0 15px;">监测数据</h3>
+        <div class="form-grid">
+          <div class="form-group">
+            <label>事件时间</label>
+            <input type="datetime-local" id="upload-event-time" placeholder="留空则使用当前时间">
+          </div>
+          <div class="form-group">
+            <label>纬度 <span class="required">*</span></label>
+            <input type="number" step="any" id="upload-latitude" required placeholder="如: 45.756">
+          </div>
+          <div class="form-group">
+            <label>经度 <span class="required">*</span></label>
+            <input type="number" step="any" id="upload-longitude" required placeholder="如: 126.642">
+          </div>
+        </div>
+      `;
+    
+    case 'lake':
+      return `
+        <h3 style="color:#667eea;margin-bottom:15px;">资产信息</h3>
+        <div class="form-grid">
+          <div class="form-group">
+            <label>湖泊ID <span class="required">*</span></label>
+            <input type="text" id="upload-lake-id" required placeholder="如: L001" onblur="queryLakeInfo(this.value)">
+            <small style="color:#999;">必须是已注册的湖泊ID</small>
+          </div>
+          <div class="form-group">
+            <label>湖泊名称</label>
+            <input type="text" id="upload-lake-name" readonly style="background-color: #f5f5f5;">
+            <small id="upload-lake-name-hint" style="color:#999;">自动填充</small>
+          </div>
+        </div>
+        
+        <h3 style="color:#667eea;margin:25px 0 15px;">监测数据</h3>
+        <div class="form-grid">
+          <div class="form-group">
+            <label>事件时间</label>
+            <input type="datetime-local" id="upload-event-time">
+          </div>
+          <div class="form-group">
+            <label>水质 <span class="required">*</span></label>
+            <input type="text" id="upload-water-quality" required placeholder="如: 良好">
+          </div>
+          <div class="form-group">
+            <label>水温(℃) <span class="required">*</span></label>
+            <input type="number" step="any" id="upload-temperature" required>
+          </div>
+          <div class="form-group">
+            <label>深度(m) <span class="required">*</span></label>
+            <input type="number" step="any" id="upload-depth" required>
+          </div>
+          <div class="form-group">
+            <label>污染物水平 <span class="required">*</span></label>
+            <input type="text" id="upload-pollutant-level" required placeholder="如: 低">
+          </div>
+          <div class="form-group">
+            <label>水位(m) <span class="required">*</span></label>
+            <input type="number" step="any" id="upload-water-level" required>
+          </div>
+        </div>
+      `;
+    
+    case 'air':
+      return `
+        <h3 style="color:#667eea;margin-bottom:15px;">资产信息</h3>
+        <div class="form-grid">
+          <div class="form-group">
+            <label>监测站ID <span class="required">*</span></label>
+            <input type="text" id="upload-air-id" required placeholder="如: AIR001" onblur="queryAirStationInfo(this.value)">
+            <small style="color:#999;">必须是已注册的监测站ID</small>
+          </div>
+          <div class="form-group">
+            <label>监测站名称</label>
+            <input type="text" id="upload-air-name" readonly style="background-color: #f5f5f5;">
+            <small id="upload-air-name-hint" style="color:#999;">自动填充</small>
+          </div>
+          <div class="form-group">
+            <label>纬度</label>
+            <input type="text" id="upload-air-latitude" readonly style="background-color: #f5f5f5;">
+            <small style="color:#999;">从元数据自动填充</small>
+          </div>
+          <div class="form-group">
+            <label>经度</label>
+            <input type="text" id="upload-air-longitude" readonly style="background-color: #f5f5f5;">
+            <small style="color:#999;">从元数据自动填充</small>
+          </div>
+        </div>
+        
+        <h3 style="color:#667eea;margin:25px 0 15px;">监测数据</h3>
+        <div class="form-grid">
+          <div class="form-group">
+            <label>PM2.5 (μg/m³) <span class="required">*</span></label>
+            <input type="number" step="any" id="upload-pm25" required>
+          </div>
+          <div class="form-group">
+            <label>PM10 (μg/m³) <span class="required">*</span></label>
+            <input type="number" step="any" id="upload-pm10" required>
+          </div>
+          <div class="form-group">
+            <label>CO2 (ppm)</label>
+            <input type="number" step="any" id="upload-co2">
+          </div>
+          <div class="form-group">
+            <label>温度 (℃)</label>
+            <input type="number" step="any" id="upload-temperature">
+          </div>
+          <div class="form-group">
+            <label>湿度 (%)</label>
+            <input type="number" step="any" id="upload-humidity">
+          </div>
+        </div>
+      `;
+    
+    case 'plant':
+      return `
+        <h3 style="color:#667eea;margin-bottom:15px;">资产信息</h3>
+        <div class="form-grid">
+          <div class="form-group">
+            <label>植物ID <span class="required">*</span></label>
+            <input type="text" id="upload-plant-id" required placeholder="如: P001" onblur="queryPlantInfo(this.value)">
+            <small style="color:#999;">必须是已注册的植物ID</small>
+          </div>
+          <div class="form-group">
+            <label>植物名称</label>
+            <input type="text" id="upload-plant-name" readonly style="background-color: #f5f5f5;">
+            <small id="upload-plant-name-hint" style="color:#999;">自动填充</small>
+          </div>
+          <div class="form-group">
+            <label>物种</label>
+            <input type="text" id="upload-plant-species" readonly style="background-color: #f5f5f5;">
+            <small id="upload-plant-species-hint" style="color:#999;">自动填充</small>
+          </div>
+          <div class="form-group">
+            <label>纬度</label>
+            <input type="text" id="upload-plant-latitude" readonly style="background-color: #f5f5f5;">
+            <small style="color:#999;">从元数据自动填充</small>
+          </div>
+          <div class="form-group">
+            <label>经度</label>
+            <input type="text" id="upload-plant-longitude" readonly style="background-color: #f5f5f5;">
+            <small style="color:#999;">从元数据自动填充</small>
+          </div>
+        </div>
+        
+        <h3 style="color:#667eea;margin:25px 0 15px;">监测数据</h3>
+        <div class="form-grid">
+          <div class="form-group">
+            <label>事件时间</label>
+            <input type="datetime-local" id="upload-event-time">
+          </div>
+          <div class="form-group">
+            <label>生长状态 <span class="required">*</span></label>
+            <input type="text" id="upload-growth-status" required placeholder="如: 良好">
+          </div>
+          <div class="form-group">
+            <label>高度(m) <span class="required">*</span></label>
+            <input type="number" step="any" id="upload-height" required>
+          </div>
+        </div>
+      `;
+    
+    default:
+      return '<p>请选择资产类型</p>';
+  }
+}
+
+async function submitUploadData() {
+  const messageEl = document.getElementById('upload-message');
+  messageEl.className = '';
+  messageEl.textContent = '';
+  messageEl.style.display = 'none';
+  
+  if (!selectedUploadType) {
+    messageEl.className = 'message error show';
+    messageEl.textContent = '请选择资产类型';
+    messageEl.style.display = 'block';
+    return;
+  }
+
+  let chainData = {};
+  
+  try {
+    switch(selectedUploadType) {
+      case 'animal':
+        const animalId = document.getElementById('upload-animal-id')?.value;
+        const animalLat = document.getElementById('upload-latitude')?.value;
+        const animalLng = document.getElementById('upload-longitude')?.value;
+        const animalTime = document.getElementById('upload-event-time')?.value;
+        
+        if (!animalId || !animalLat || !animalLng) {
+          throw new Error('请填写所有必填字段');
+        }
+        
+        chainData = {
+          animalId,
+          latitude: parseFloat(animalLat),
+          longitude: parseFloat(animalLng)
+        };
+        if (animalTime) {
+          chainData.eventTime = new Date(animalTime).toISOString();
+        }
+        break;
+      
+      case 'lake':
+        const lakeId = document.getElementById('upload-lake-id')?.value;
+        const waterQuality = document.getElementById('upload-water-quality')?.value;
+        const temperature = document.getElementById('upload-temperature')?.value;
+        const depth = document.getElementById('upload-depth')?.value;
+        const pollutantLevel = document.getElementById('upload-pollutant-level')?.value;
+        const waterLevel = document.getElementById('upload-water-level')?.value;
+        const lakeTime = document.getElementById('upload-event-time')?.value;
+        
+        if (!lakeId || !waterQuality || !temperature || !depth || !pollutantLevel || !waterLevel) {
+          throw new Error('请填写所有必填字段');
+        }
+        
+        chainData = {
+          lakeId,
+          waterQuality,
+          temperature: parseFloat(temperature),
+          depth: parseFloat(depth),
+          pollutantLevel,
+          waterLevel: parseFloat(waterLevel)
+        };
+        if (lakeTime) {
+          chainData.eventTime = new Date(lakeTime).toISOString();
+        }
+        break;
+      
+      case 'air':
+        const airId = document.getElementById('upload-air-id')?.value;
+        const pm25 = document.getElementById('upload-pm25')?.value;
+        const pm10 = document.getElementById('upload-pm10')?.value;
+        const co2 = document.getElementById('upload-co2')?.value;
+        const airTemp = document.getElementById('upload-temperature')?.value;
+        const humidity = document.getElementById('upload-humidity')?.value;
+        
+        if (!airId || !pm25 || !pm10) {
+          throw new Error('请填写所有必填字段');
+        }
+        
+        chainData = {
+          stationId: airId,
+          pm25: parseFloat(pm25),
+          pm10: parseFloat(pm10),
+          co2: co2 ? parseFloat(co2) : 0,
+          temperature: airTemp ? parseFloat(airTemp) : 0,
+          humidity: humidity ? parseFloat(humidity) : 0
+        };
+        break;
+      
+      case 'plant':
+        const plantId = document.getElementById('upload-plant-id')?.value;
+        const growthStatus = document.getElementById('upload-growth-status')?.value;
+        const height = document.getElementById('upload-height')?.value;
+        const plantTime = document.getElementById('upload-event-time')?.value;
+        
+        if (!plantId || !growthStatus || !height) {
+          throw new Error('请填写所有必填字段');
+        }
+        
+        chainData = {
+          plantId,
+          growthStatus,
+          height: parseFloat(height)
+        };
+        if (plantTime) {
+          chainData.eventTime = new Date(plantTime).toISOString();
+        }
+        break;
+      
+      default:
+        throw new Error('未知的资产类型');
+    }
+    
+    messageEl.className = 'message show';
+    messageEl.textContent = '正在上传到区块链...';
+    messageEl.style.display = 'block';
+    messageEl.style.background = '#d1ecf1';
+    messageEl.style.color = '#0c5460';
+
+    const chainEndpoints = {
+      'animal': '/org1/chain/animal-track',
+      'lake': '/org1/chain/lake',
+      'plant': '/org1/chain/plant',
+      'air': '/org1/chain/air-quality'
+    };
+
+    const response = await fetch(`${API_BASE_URL}${chainEndpoints[selectedUploadType]}`, {
+      method: 'POST',
+      headers: {
+        'Content-Type': 'application/json',
+        Authorization: `Bearer ${getToken()}`
+      },
+      body: JSON.stringify(chainData)
+    });
+
+    const result = await response.json();
+
+    if (response.ok && result.success) {
+      messageEl.className = 'message success show';
+      messageEl.textContent = '✅ 上链成功！数据已写入区块链';
+      messageEl.style.display = 'block';
+      
+      setTimeout(() => {
+        closeUploadDataModal();
+        loadSummary();
+        loadAssets(currentTab);
+      }, 2000);
+    } else {
+      throw new Error(result.message || '上链失败');
+    }
+  } catch (error) {
+    console.error('上链失败:', error);
+    messageEl.className = 'message error show';
+    messageEl.textContent = '❌ ' + error.message;
+    messageEl.style.display = 'block';
+  }
+}
+
+// ========================================
+// 自动查询元数据函数（用于上传数据时）
+// ========================================
+async function queryAnimalInfo(animalID) {
+  if (!animalID) return;
+  
+  const nameInput = document.getElementById('upload-animal-name');
+  const speciesInput = document.getElementById('upload-species');
+  const nameHint = document.getElementById('upload-animal-name-hint');
+  const speciesHint = document.getElementById('upload-species-hint');
+  
+  try {
+    const response = await fetch(`${API_BASE_URL}/org1/metadata/animal/${animalID}`, {
+      headers: { Authorization: `Bearer ${getToken()}` }
+    });
+    
+    if (response.ok) {
+      const result = await response.json();
+      if (result.success && result.data) {
+        nameInput.value = result.data.animalName;
+        speciesInput.value = result.data.species;
+        nameHint.textContent = '✓ 已找到';
+        nameHint.style.color = '#27ae60';
+        speciesHint.textContent = '✓ 已找到';
+        speciesHint.style.color = '#27ae60';
+      }
+    } else {
+      nameInput.value = '';
+      speciesInput.value = '';
+      nameHint.textContent = '✗ 该动物ID未注册，请先注册元数据';
+      nameHint.style.color = '#e74c3c';
+    }
+  } catch (error) {
+    console.error('查询动物信息失败:', error);
+  }
+}
+
+async function queryLakeInfo(lakeID) {
+  if (!lakeID) return;
+  
+  const nameInput = document.getElementById('upload-lake-name');
+  const nameHint = document.getElementById('upload-lake-name-hint');
+  
+  try {
+    const response = await fetch(`${API_BASE_URL}/org1/metadata/lake/${lakeID}`, {
+      headers: { Authorization: `Bearer ${getToken()}` }
+    });
+    
+    if (response.ok) {
+      const result = await response.json();
+      if (result.success && result.data) {
+        nameInput.value = result.data.lakeName;
+        nameHint.textContent = '✓ 已找到';
+        nameHint.style.color = '#27ae60';
+      }
+    } else {
+      nameInput.value = '';
+      nameHint.textContent = '✗ 该湖泊ID未注册，请先注册元数据';
+      nameHint.style.color = '#e74c3c';
+    }
+  } catch (error) {
+    console.error('查询湖泊信息失败:', error);
+  }
+}
+
+async function queryAirStationInfo(stationID) {
+  if (!stationID) return;
+  
+  const nameInput = document.getElementById('upload-air-name');
+  const nameHint = document.getElementById('upload-air-name-hint');
+  const latInput = document.getElementById('upload-air-latitude');
+  const lngInput = document.getElementById('upload-air-longitude');
+  
+  try {
+    const response = await fetch(`${API_BASE_URL}/org1/metadata/air/${stationID}`, {
+      headers: { Authorization: `Bearer ${getToken()}` }
+    });
+    
+    if (response.ok) {
+      const result = await response.json();
+      if (result.success && result.data) {
+        nameInput.value = result.data.stationName;
+        latInput.value = result.data.latitude || '';
+        lngInput.value = result.data.longitude || '';
+        nameHint.textContent = '✓ 已找到';
+        nameHint.style.color = '#27ae60';
+      }
+    } else {
+      nameInput.value = '';
+      latInput.value = '';
+      lngInput.value = '';
+      nameHint.textContent = '✗ 该监测站ID未注册，请先注册元数据';
+      nameHint.style.color = '#e74c3c';
+    }
+  } catch (error) {
+    console.error('查询监测站信息失败:', error);
+  }
+}
+
+async function queryPlantInfo(plantID) {
+  if (!plantID) return;
+  
+  const nameInput = document.getElementById('upload-plant-name');
+  const speciesInput = document.getElementById('upload-plant-species');
+  const nameHint = document.getElementById('upload-plant-name-hint');
+  const speciesHint = document.getElementById('upload-plant-species-hint');
+  const latInput = document.getElementById('upload-plant-latitude');
+  const lngInput = document.getElementById('upload-plant-longitude');
+  
+  try {
+    const response = await fetch(`${API_BASE_URL}/org1/metadata/plant/${plantID}`, {
+      headers: { Authorization: `Bearer ${getToken()}` }
+    });
+    
+    if (response.ok) {
+      const result = await response.json();
+      if (result.success && result.data) {
+        nameInput.value = result.data.plantName;
+        speciesInput.value = result.data.species;
+        latInput.value = result.data.latitude || '';
+        lngInput.value = result.data.longitude || '';
+        nameHint.textContent = '✓ 已找到';
+        nameHint.style.color = '#27ae60';
+        speciesHint.textContent = '✓ 已找到';
+        speciesHint.style.color = '#27ae60';
+      }
+    } else {
+      nameInput.value = '';
+      speciesInput.value = '';
+      latInput.value = '';
+      lngInput.value = '';
+      nameHint.textContent = '✗ 该植物ID未注册，请先注册元数据';
+      nameHint.style.color = '#e74c3c';
+    }
+  } catch (error) {
+    console.error('查询植物信息失败:', error);
+  }
+}
+

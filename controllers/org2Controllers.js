@@ -1,6 +1,8 @@
 const { Pool } = require("../db");
 const jwtUtil = require("../Utils/jwtController");
 const chainController = require("./chainController");
+const PDFDocument = require("pdfkit");
+const crypto = require("crypto");
 
 /**
  * 获取所有资产元数据列表（分页）
@@ -37,8 +39,8 @@ const getAllAssets = async (req, res) => {
         break;
       case 'air':
         tableName = 'Air';
-        idField = 'airID';
-        nameField = 'airName';
+        idField = 'stationID';
+        nameField = 'stationName';
         break;
       default:
         return res.status(400).json({ success: false, message: "无效的资产类型" });
@@ -121,8 +123,8 @@ const getAssetDetail = async (req, res) => {
         break;
       case 'air':
         tableName = 'Air';
-        idField = 'airID';
-        nameField = 'airName';
+        idField = 'stationID';
+        nameField = 'stationName';
         additionalFields = '';
         break;
       default:
@@ -240,14 +242,14 @@ const getChainData = async (req, res) => {
         break;
       case 'air':
         tableName = 'Air';
-        idField = 'airID';
+        idField = 'stationID';
         break;
       default:
         return res.status(400).json({ success: false, message: "无效的资产类型" });
     }
 
     const [asset] = await Pool.query(
-      `SELECT id as globalId FROM ${tableName} WHERE ${idField} = ?`,
+      `SELECT id as globalId FROM ${tableName} WHERE ${idField} = ? AND status = 'active' ORDER BY id DESC LIMIT 1`,
       [businessId]
     );
 
@@ -372,10 +374,221 @@ const getMyPermissions = async (req, res) => {
   }
 };
 
+/**
+ * 导出单条记录
+ * POST /org2/export/single-record
+ */
+const exportSingleRecord = async (req, res) => {
+  try {
+    const { assetType, businessId, recordIndex, recordData } = req.body;
+    const userId = req.user.userId;
+
+    if (!assetType || !businessId || !recordIndex || !recordData) {
+      return res.status(400).json({
+        success: false,
+        message: "Missing required parameters",
+      });
+    }
+
+    if (req.user.institution !== "org2") {
+      return res.status(403).json({
+        success: false,
+        message: "Only Org2 users can export data",
+      });
+    }
+
+    let metadataTable, nameField, idField, additionalFields = {};
+    switch (assetType.toLowerCase()) {
+      case "animal":
+        metadataTable = "Animal";
+        nameField = "animalName";
+        idField = "animalID";
+        additionalFields = { species: "Species" };
+        break;
+      case "lake":
+        metadataTable = "Lake";
+        nameField = "lakeName";
+        idField = "lakeID";
+        additionalFields = { location: "Location" };
+        break;
+      case "plant":
+        metadataTable = "Plant";
+        nameField = "plantName";
+        idField = "plantID";
+        additionalFields = { species: "Species" };
+        break;
+      case "air":
+        metadataTable = "Air";
+        nameField = "stationName";
+        idField = "stationID";
+        additionalFields = { location: "Location" };
+        break;
+      default:
+        return res.status(400).json({
+          success: false,
+          message: "Unsupported asset type",
+        });
+    }
+
+    const [metadata] = await Pool.query(
+      `SELECT *, id as globalId FROM ${metadataTable} WHERE ${idField} = ?`,
+      [businessId]
+    );
+
+    if (!metadata || metadata.length === 0) {
+      return res.status(404).json({
+        success: false,
+        message: "Asset not found",
+      });
+    }
+
+    const metaInfo = metadata[0];
+
+    const exportId = `${businessId}-${Date.now()}`;
+    const exportTime = new Date()
+      .toLocaleString("zh-CN", {
+        year: "numeric",
+        month: "2-digit",
+        day: "2-digit",
+        hour: "2-digit",
+        minute: "2-digit",
+        second: "2-digit",
+        hour12: false,
+      })
+      .replace(/\//g, "/");
+
+    // 构建完整的导出对象
+    const exportObject = {
+      exportInfo: {
+        exportId,
+        globalId: metaInfo.globalId,
+        businessId,
+        assetType,
+        name: metaInfo[nameField],
+        recordIndex,
+        exportTime,
+        dataHash: "", // 稍后填充
+      },
+      data: recordData,
+    };
+
+    // 只对实际数据内容计算哈希（不包含动态的exportId和exportTime）
+    const dataString = JSON.stringify(recordData, null, 2);
+    const dataHash = crypto.createHash("sha256").update(dataString).digest("hex");
+    
+    // 更新哈希值
+    exportObject.exportInfo.dataHash = `0x${dataHash}`;
+
+    if (req.query.type === "certificate") {
+      generateSingleRecordCertificate(res, {
+        globalId: metaInfo.globalId,
+        businessId,
+        name: metaInfo[nameField],
+        metaInfo,
+        additionalFields,
+        recordIndex,
+        totalRecords: 1,
+        exportTime,
+        dataHash,
+      });
+    } else {
+      const jsonFileName = `${businessId}-record-${recordIndex}.json`;
+      res.setHeader("Content-Type", "application/json");
+      res.setHeader(
+        "Content-Disposition",
+        `attachment; filename="${jsonFileName}"`
+      );
+      res.send(JSON.stringify(exportObject, null, 2));
+    }
+  } catch (error) {
+    console.error("Export single record error:", error);
+    if (!res.headersSent) {
+      res.status(500).json({
+        success: false,
+        message: "Failed to export single record",
+        error: error.message,
+      });
+    }
+  }
+};
+
+// Helper function: Generate PDF certificate for single record
+function generateSingleRecordCertificate(res, certInfo) {
+  const doc = new PDFDocument({ size: "A4", margin: 50 });
+  res.setHeader("Content-Type", "application/pdf");
+  res.setHeader("Content-Disposition", `attachment; filename=certificate-${certInfo.businessId}-record-${certInfo.recordIndex}.pdf`);
+  doc.pipe(res);
+
+  doc.lineWidth(3).rect(30, 30, 535, 782).stroke('#2c5aa0');
+  doc.lineWidth(1).rect(35, 35, 525, 772).stroke('#5a8fd6');
+  doc.moveTo(50, 120).lineTo(545, 120).lineWidth(2).strokeColor('#2c5aa0').stroke();
+
+  doc.fontSize(28).font("Helvetica-Bold").fillColor('#1a3d7a');
+  doc.text("CERTIFICATE OF DATA EXPORT", 50, 60, { align: "center", width: 495 });
+  doc.fontSize(11).font("Helvetica").fillColor('#555');
+  doc.text("Ecological Environment Blockchain Data Platform", 50, 95, { align: "center", width: 495 });
+  doc.fontSize(10).fillColor('#666');
+  doc.text("This is to certify that the following record has been exported from the blockchain:", 60, 150, { width: 475, align: 'center' });
+
+  let yPos = 190;
+  const leftCol = 80, rightCol = 280;
+  doc.fontSize(11).font("Helvetica-Bold").fillColor('#2c5aa0');
+  doc.text("Business ID:", leftCol, yPos);
+  doc.font("Helvetica").fillColor('#333').text(certInfo.businessId, leftCol + 100, yPos);
+  doc.font("Helvetica-Bold").fillColor('#2c5aa0').text("Export Time:", rightCol, yPos);
+  doc.font("Helvetica").fillColor('#333').text(certInfo.exportTime, rightCol + 100, yPos);
+  yPos += 25;
+  doc.font("Helvetica-Bold").fillColor('#2c5aa0').text("Asset Name:", leftCol, yPos);
+  doc.font("Helvetica").fillColor('#333').text(certInfo.name || "N/A", leftCol + 100, yPos, { width: 150 });
+  yPos += 25;
+
+  if (certInfo.additionalFields) {
+    for (const [key, label] of Object.entries(certInfo.additionalFields)) {
+      if (certInfo.metaInfo[key]) {
+        doc.font("Helvetica-Bold").fillColor('#2c5aa0').text(`${label}:`, leftCol, yPos);
+        doc.font("Helvetica").fillColor('#333').text(certInfo.metaInfo[key], leftCol + 100, yPos);
+        yPos += 25;
+      }
+    }
+  }
+
+  yPos += 40;
+  doc.moveTo(60, yPos).lineTo(535, yPos).lineWidth(1).strokeColor('#ccc').stroke();
+  yPos += 30;
+
+  doc.roundedRect(60, yPos, 475, 90, 5).fillAndStroke('#f0f4f8', '#2c5aa0');
+  yPos += 15;
+  doc.fontSize(12).font("Helvetica-Bold").fillColor('#1a3d7a');
+  doc.text("DATA INTEGRITY HASH (SHA-256)", 70, yPos, { width: 455, align: 'center' });
+  yPos += 25;
+  doc.fontSize(9).font("Courier").fillColor('#d32f2f');
+  doc.text(`0x${certInfo.dataHash}`, 70, yPos, { width: 455, align: 'center', lineGap: 2 });
+  yPos += 85;
+
+  doc.fontSize(10).font("Helvetica-Bold").fillColor('#333').text("IMPORTANT NOTICE", 60, yPos);
+  yPos += 20;
+  doc.fontSize(9).font("Helvetica").fillColor('#555');
+  doc.text(`• This certificate validates the integrity of "${certInfo.businessId}-record-${certInfo.recordIndex}.json".`, 70, yPos, { width: 465 });
+  yPos += 15;
+  doc.text(`• Any modification to the data file will result in a different hash value.`, 70, yPos, { width: 465 });
+  yPos += 15;
+  doc.text(`• To verify: recalculate the SHA-256 hash of the JSON file and compare with the hash above.`, 70, yPos, { width: 465 });
+
+  yPos = 720;
+  doc.moveTo(350, yPos).lineTo(500, yPos).lineWidth(1).strokeColor('#333').stroke();
+  doc.fontSize(9).font("Helvetica-Oblique").fillColor('#666');
+  doc.text("Authorized Digital Signature", 350, yPos + 5, { width: 150, align: 'center' });
+  doc.fontSize(8).font("Helvetica").fillColor('#999');
+  doc.text(`Record Certificate | Generated: ${certInfo.exportTime}`, 50, 770, { width: 495, align: 'center' });
+
+  doc.end();
+}
+
 module.exports = {
   getAllAssets,
   getAssetDetail,
   applyPermission,
   getChainData,
-  getMyPermissions
+  getMyPermissions,
+  exportSingleRecord
 };

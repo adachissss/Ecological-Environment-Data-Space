@@ -216,13 +216,10 @@ const getPlants = async (req, res) => {
  */
 const createAnimalTrack = async (req, res) => {
   try {
-    console.log("开始创建动物轨迹...");
-
-    const { userId, institution } = req.body;
+    const user = jwtUtil.parseUserFromToken(req);
 
     // 检查用户是否来自 Org1
-    if (institution !== "org1") {
-      console.log("用户的机构不是 Org1:", institution);
+    if (user.institution !== "org1") {
       return res
         .status(403)
         .json({ success: false, message: "仅数据提供方(Org1)可访问" });
@@ -238,28 +235,19 @@ const createAnimalTrack = async (req, res) => {
 
     // 数据验证
     if (!animalId || !latitude || !longitude) {
-      console.log("缺少必填字段：", { animalId, latitude, longitude });
       return res.status(400).json({
         success: false,
         message: "缺少必填字段：animalId, latitude, longitude",
       });
     }
 
-    const [owner] = await Pool.query("SELECT id FROM users WHERE userId = ?", [
-      userId,
-    ]);
-    const ownerID = owner[0].id;
-    console.log("查询到的 ownerID:", ownerID);
     // 检查动物是否存在于元数据表
-    console.log("检查动物是否存在于元数据表...");
     const [animals] = await Pool.query(
       "SELECT * FROM Animal WHERE animalID = ? AND ownerID = ?",
-      [animalId, ownerID]
+      [animalId, user.id]
     );
-    console.log("查询结果:", animals);
 
     if (animals.length === 0) {
-      console.log("动物不存在:", animalId);
       return res
         .status(404)
         .json({ success: false, message: "动物不存在，请先创建动物元数据" });
@@ -267,22 +255,15 @@ const createAnimalTrack = async (req, res) => {
 
     // 使用 chainController 上链
     const timestamp = eventTime || new Date().toISOString();
-    console.log("准备上链的数据:", {
-      animalId,
-      timestamp,
-      latitude,
-      longitude,
-    });
 
     const chainAsset = await chainController.uploadAnimalTrackToChain(
       animalId,
       timestamp,
       latitude,
       longitude,
-      userId,
-      institution
+      user.userId,
+      user.institution
     );
-    console.log("上链成功:", chainAsset);
 
     // 返回成功响应
     res.status(201).json({
@@ -305,13 +286,10 @@ const createAnimalTrack = async (req, res) => {
  */
 const createLakeData = async (req, res) => {
   try {
-    console.log("开始创建湖泊数据...");
-
-    const { userId, institution } = req.body;
+    const user = jwtUtil.parseUserFromToken(req);
 
     // 检查用户是否来自 Org1
-    if (institution !== "org1") {
-      console.log("用户的机构不是 Org1:", institution);
+    if (user.institution !== "org1") {
       return res
         .status(403)
         .json({ success: false, message: "仅数据提供方(Org1)可访问" });
@@ -325,32 +303,21 @@ const createLakeData = async (req, res) => {
       depth,
       pollutantLevel,
       waterLevel,
-      latitude,
-      longitude,
       eventTime,
     } = req.body;
 
     // 数据验证
-    if (!lakeId || !latitude || !longitude) {
+    if (!lakeId) {
       return res.status(400).json({
         success: false,
-        message: "缺少必填字段：lakeId, latitude, longitude",
+        message: "缺少必填字段：lakeId",
       });
     }
 
-    // 查询 ownerID（和动物轨迹保持一致）
-    const [owner] = await Pool.query("SELECT id FROM users WHERE userId = ?", [
-      userId,
-    ]);
-    if (!owner || owner.length === 0) {
-      return res.status(404).json({ success: false, message: "用户不存在" });
-    }
-    const ownerID = owner[0].id;
-
-    // 检查湖泊是否存在于元数据表
+    // 检查湖泊是否存在于元数据表，并获取经纬度
     const [lakes] = await Pool.query(
       "SELECT * FROM Lake WHERE lakeID = ? AND ownerID = ?",
-      [lakeId, ownerID]
+      [lakeId, user.id]
     );
 
     if (lakes.length === 0) {
@@ -358,6 +325,9 @@ const createLakeData = async (req, res) => {
         .status(404)
         .json({ success: false, message: "湖泊不存在，请先创建湖泊元数据" });
     }
+
+    // 从元数据获取经纬度
+    const { latitude, longitude } = lakes[0];
 
     // 使用 chainController 上链
     const timestamp = eventTime || new Date().toISOString();
@@ -372,8 +342,8 @@ const createLakeData = async (req, res) => {
       waterLevel,
       latitude,
       longitude,
-      userId,
-      institution
+      user.userId,
+      user.institution
     );
 
     res.status(201).json({
@@ -395,13 +365,10 @@ const createLakeData = async (req, res) => {
  */
 const createPlantData = async (req, res) => {
   try {
-    console.log("开始创建植物数据...");
-
-    const { userId, institution } = req.body;
+    const user = jwtUtil.parseUserFromToken(req);
 
     // 检查用户是否来自 Org1
-    if (institution !== "org1") {
-      console.log("用户的机构不是 Org1:", institution);
+    if (user.institution !== "org1") {
       return res
         .status(403)
         .json({ success: false, message: "仅数据提供方(Org1)可访问" });
@@ -411,34 +378,23 @@ const createPlantData = async (req, res) => {
       plantId,
       species,
       growthStatus,
-      latitude,
-      longitude,
       growthStage,
       environmentConditions,
       eventTime,
     } = req.body;
 
     // 数据验证
-    if (!plantId || !latitude || !longitude) {
+    if (!plantId) {
       return res.status(400).json({
         success: false,
-        message: "缺少必填字段：plantId, latitude, longitude",
+        message: "缺少必填字段：plantId",
       });
     }
 
-    // 查询 ownerID（和动物轨迹保持一致）
-    const [owner] = await Pool.query("SELECT id FROM users WHERE userId = ?", [
-      userId,
-    ]);
-    if (!owner || owner.length === 0) {
-      return res.status(404).json({ success: false, message: "用户不存在" });
-    }
-    const ownerID = owner[0].id;
-
-    // 检查植物是否存在于元数据表
+    // 检查植物是否存在于元数据表，并获取经纬度
     const [plants] = await Pool.query(
       "SELECT * FROM Plant WHERE plantID = ? AND ownerID = ?",
-      [plantId, ownerID]
+      [plantId, user.id]
     );
 
     if (plants.length === 0) {
@@ -447,7 +403,9 @@ const createPlantData = async (req, res) => {
         .json({ success: false, message: "植物不存在，请先创建植物元数据" });
     }
 
-    
+    // 从元数据获取经纬度
+    const { latitude, longitude } = plants[0];
+
     const timestamp = eventTime || new Date().toISOString();
     const chainAsset = await chainController.uploadPlantToChain(
       plantId,
@@ -458,8 +416,8 @@ const createPlantData = async (req, res) => {
       longitude,
       growthStage || "",
       environmentConditions || {},
-      userId,
-      institution
+      user.userId,
+      user.institution
     );
 
     res.status(201).json({
@@ -498,16 +456,17 @@ const createAnimalMetadata = async (req, res) => {
       });
     }
 
-    // 检查是否已存在
+    // 检查animalID是否已存在
     const [existing] = await Pool.query(
       "SELECT * FROM Animal WHERE animalID = ?",
       [animalID]
     );
 
     if (existing.length > 0) {
-      return res
-        .status(409)
-        .json({ success: false, message: "该动物ID已存在" });
+      return res.status(409).json({
+        success: false,
+        message: "该动物ID已存在，请使用不同的ID",
+      });
     }
 
     // 从 global_ids 表获取全局自增 ID，并记录资产类型
@@ -582,7 +541,7 @@ const getLakeMetadata = async (req, res) => {
     const { lakeID } = req.params;
 
     const [lakes] = await Pool.query(
-      "SELECT lakeID, lakeName FROM Lake WHERE lakeID = ? AND ownerID = ?",
+      "SELECT lakeID, lakeName, latitude, longitude FROM Lake WHERE lakeID = ? AND ownerID = ?",
       [lakeID, user.id]
     );
 
@@ -616,7 +575,7 @@ const getPlantMetadata = async (req, res) => {
     const { plantID } = req.params;
 
     const [plants] = await Pool.query(
-      "SELECT plantID, plantName, species FROM Plant WHERE plantID = ? AND ownerID = ?",
+      "SELECT plantID, plantName, species, latitude, longitude FROM Plant WHERE plantID = ? AND ownerID = ?",
       [plantID, user.id]
     );
 
@@ -650,7 +609,7 @@ const getAirMetadata = async (req, res) => {
     const { stationID } = req.params;
 
     const [stations] = await Pool.query(
-      "SELECT airID as stationID, airName as stationName FROM Air WHERE airID = ? AND ownerID = ?",
+      "SELECT stationID, stationName, latitude, longitude FROM Air WHERE stationID = ? AND ownerID = ?",
       [stationID, user.id]
     );
 
@@ -683,22 +642,25 @@ const createLakeMetadata = async (req, res) => {
         .json({ success: false, message: "仅数据提供方(Org1)可访问" });
     }
 
-    const { lakeID, lakeName } = req.body;
+    const { lakeID, lakeName, latitude, longitude } = req.body;
 
-    if (!lakeID || !lakeName) {
+    if (!lakeID || !lakeName || !latitude || !longitude) {
       return res
         .status(400)
-        .json({ success: false, message: "缺少必填字段：lakeID, lakeName" });
+        .json({ success: false, message: "缺少必填字段：lakeID, lakeName, latitude, longitude" });
     }
 
-    const [existing] = await Pool.query("SELECT * FROM Lake WHERE lakeID = ?", [
-      lakeID,
-    ]);
+    // 检查lakeID是否已存在
+    const [existing] = await Pool.query(
+      "SELECT * FROM Lake WHERE lakeID = ?",
+      [lakeID]
+    );
 
     if (existing.length > 0) {
-      return res
-        .status(409)
-        .json({ success: false, message: "该湖泊ID已存在" });
+      return res.status(409).json({
+        success: false,
+        message: "该湖泊ID已存在，请使用不同的ID",
+      });
     }
 
     // 从 global_ids 表获取全局自增 ID，并记录资产类型
@@ -707,14 +669,14 @@ const createLakeMetadata = async (req, res) => {
     const globalId = idResult[0].globalId;
 
     await Pool.query(
-      "INSERT INTO Lake (id, lakeID, lakeName, ownerID, status) VALUES (?, ?, ?, ?, 'active')",
-      [globalId, lakeID, lakeName, user.id]
+      "INSERT INTO Lake (id, lakeID, lakeName, latitude, longitude, ownerID, status) VALUES (?, ?, ?, ?, ?, ?, 'active')",
+      [globalId, lakeID, lakeName, parseFloat(latitude), parseFloat(longitude), user.id]
     );
 
     res.status(201).json({
       success: true,
       message: "湖泊元数据创建成功",
-      data: { lakeID, lakeName },
+      data: { lakeID, lakeName, latitude, longitude },
     });
   } catch (error) {
     console.error("创建湖泊元数据失败:", error);
@@ -738,24 +700,26 @@ const createPlantMetadata = async (req, res) => {
         .json({ success: false, message: "仅数据提供方(Org1)可访问" });
     }
 
-    const { plantID, plantName, species } = req.body;
+    const { plantID, plantName, species, latitude, longitude } = req.body;
 
-    if (!plantID || !plantName || !species) {
+    if (!plantID || !plantName || !species || !latitude || !longitude) {
       return res.status(400).json({
         success: false,
-        message: "缺少必填字段：plantID, plantName, species",
+        message: "缺少必填字段：plantID, plantName, species, latitude, longitude",
       });
     }
 
+    // 检查plantID是否已存在
     const [existing] = await Pool.query(
       "SELECT * FROM Plant WHERE plantID = ?",
       [plantID]
     );
 
     if (existing.length > 0) {
-      return res
-        .status(409)
-        .json({ success: false, message: "该植物ID已存在" });
+      return res.status(409).json({
+        success: false,
+        message: "该植物ID已存在，请使用不同的ID",
+      });
     }
 
     // 从 global_ids 表获取全局自增 ID，并记录资产类型
@@ -764,14 +728,14 @@ const createPlantMetadata = async (req, res) => {
     const globalId = idResult[0].globalId;
 
     await Pool.query(
-      "INSERT INTO Plant (id, plantID, plantName, ownerID, status, species) VALUES (?, ?, ?, ?, 'active', ?)",
-      [globalId, plantID, plantName, user.id, species]
+      "INSERT INTO Plant (id, plantID, plantName, species, latitude, longitude, ownerID, status) VALUES (?, ?, ?, ?, ?, ?, ?, 'active')",
+      [globalId, plantID, plantName, species, parseFloat(latitude), parseFloat(longitude), user.id]
     );
 
     res.status(201).json({
       success: true,
       message: "植物元数据创建成功",
-      data: { plantID, plantName, species },
+      data: { plantID, plantName, species, latitude, longitude },
     });
   } catch (error) {
     console.error("创建植物元数据失败:", error);
@@ -837,21 +801,23 @@ const createAirMetadata = async (req, res) => {
         .json({ success: false, message: "仅数据提供方(Org1)可访问" });
     }
 
-    const { stationID, stationName } = req.body;
+    const { stationID, stationName, latitude, longitude } = req.body;
 
-    if (!stationID || !stationName) {
-      return res.status(400).json({ success: false, message: "缺少必填字段：stationID, stationName" });
+    if (!stationID || !stationName || !latitude || !longitude) {
+      return res.status(400).json({ success: false, message: "缺少必填字段：stationID, stationName, latitude, longitude" });
     }
 
+    // 检查stationID是否已存在
     const [existing] = await Pool.query(
-      "SELECT * FROM Air WHERE airID = ?",
+      "SELECT * FROM Air WHERE stationID = ?",
       [stationID]
     );
 
     if (existing.length > 0) {
-      return res
-        .status(409)
-        .json({ success: false, message: "该监测站ID已存在" });
+      return res.status(409).json({
+        success: false,
+        message: "该空气站点ID已存在，请使用不同的ID",
+      });
     }
 
     // 从 global_ids 表获取全局自增 ID，并记录资产类型
@@ -860,14 +826,14 @@ const createAirMetadata = async (req, res) => {
     const globalId = idResult[0].globalId;
 
     await Pool.query(
-      "INSERT INTO Air (id, airID, airName, ownerID, status) VALUES (?, ?, ?, ?, 'active')",
-      [globalId, stationID, stationName, user.id]
+      "INSERT INTO Air (id, stationID, stationName, latitude, longitude, ownerID, status) VALUES (?, ?, ?, ?, ?, ?, 'active')",
+      [globalId, stationID, stationName, parseFloat(latitude), parseFloat(longitude), user.id]
     );
 
     res.status(201).json({
       success: true,
       message: "空气监测站元数据创建成功",
-      data: { stationID, stationName },
+      data: { stationID, stationName, latitude, longitude },
     });
   } catch (error) {
     console.error("创建空气监测站元数据失败:", error);
@@ -893,8 +859,7 @@ const createAirQualityData = async (req, res) => {
 
     const {
       airId,
-      latitude,
-      longitude,
+      stationId,
       pm25,
       pm10,
       co2,
@@ -903,17 +868,19 @@ const createAirQualityData = async (req, res) => {
       eventTime,
     } = req.body;
 
-    if (!airId || !latitude || !longitude || !pm25 || !pm10) {
+    const stationID = airId || stationId;
+
+    if (!stationID || !pm25 || !pm10) {
       return res.status(400).json({
         success: false,
-        message: "缺少必填字段：airId, latitude, longitude, pm25, pm10",
+        message: "缺少必填字段：stationId, pm25, pm10",
       });
     }
 
-    // 检查空气站是否存在于元数据表
+    // 检查空气站是否存在于元数据表，并获取经纬度
     const [airStations] = await Pool.query(
-      "SELECT * FROM Air WHERE airID = ? AND ownerID = ?",
-      [airId, user.id]
+      "SELECT * FROM Air WHERE stationID = ? AND ownerID = ?",
+      [stationID, user.id]
     );
 
     if (airStations.length === 0) {
@@ -923,10 +890,13 @@ const createAirQualityData = async (req, res) => {
       });
     }
 
+    // 从元数据获取经纬度
+    const { latitude, longitude } = airStations[0];
+
     // 使用 chainController 上链
     const timestamp = eventTime || new Date().toISOString();
     const chainAsset = await chainController.uploadAirQualityToChain(
-      airId,
+      stationID,
       timestamp,
       latitude,
       longitude,
