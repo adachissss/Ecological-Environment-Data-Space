@@ -322,8 +322,8 @@ function renderAirTable(data) {
             (item) => `
           <tr>
             <td><small>${item.id}</small></td>
-            <td><strong>${item.airID}</strong></td>
-            <td>${item.airName || '-'}</td>
+            <td><strong>${item.airID || item.stationID}</strong></td>
+            <td>${item.airName || item.stationName || '-'}</td>
             <td><span class="status-badge status-${item.status}">${item.status}</span></td>
           </tr>
         `

@@ -650,7 +650,7 @@ const getAirMetadata = async (req, res) => {
     const { stationID } = req.params;
 
     const [stations] = await Pool.query(
-      "SELECT airID as stationID, airName as stationName FROM Air WHERE airID = ? AND ownerID = ?",
+      "SELECT stationID, stationName FROM Air WHERE stationID = ? AND ownerID = ?",
       [stationID, user.id]
     );
 
@@ -839,12 +839,15 @@ const createAirMetadata = async (req, res) => {
 
     const { stationID, stationName } = req.body;
 
+    console.log(`[创建Air元数据] 收到请求: stationID=${stationID}, stationName=${stationName}`);
+
     if (!stationID || !stationName) {
+      console.log(`[创建Air元数据] 缺少必填字段`);
       return res.status(400).json({ success: false, message: "缺少必填字段：stationID, stationName" });
     }
 
     const [existing] = await Pool.query(
-      "SELECT * FROM Air WHERE airID = ?",
+      "SELECT * FROM Air WHERE stationID = ?",
       [stationID]
     );
 
@@ -860,9 +863,11 @@ const createAirMetadata = async (req, res) => {
     const globalId = idResult[0].globalId;
 
     await Pool.query(
-      "INSERT INTO Air (id, airID, airName, ownerID, status) VALUES (?, ?, ?, ?, 'active')",
+      "INSERT INTO Air (id, stationID, stationName, ownerID, status) VALUES (?, ?, ?, ?, 'active')",
       [globalId, stationID, stationName, user.id]
     );
+
+    console.log(`[创建Air元数据] 成功创建: globalId=${globalId}, stationID=${stationID}`);
 
     res.status(201).json({
       success: true,
@@ -893,6 +898,7 @@ const createAirQualityData = async (req, res) => {
 
     const {
       airId,
+      stationId,
       latitude,
       longitude,
       pm25,
@@ -903,30 +909,38 @@ const createAirQualityData = async (req, res) => {
       eventTime,
     } = req.body;
 
-    if (!airId || !latitude || !longitude || !pm25 || !pm10) {
+    const stationID = airId || stationId;
+
+    console.log(`[创建Air上链数据] stationID=${stationID}, latitude=${latitude}, longitude=${longitude}, pm25=${pm25}, pm10=${pm10}`);
+
+    if (!stationID || !latitude || !longitude || !pm25 || !pm10) {
+      console.log(`[创建Air上链数据] 缺少必填字段`);
       return res.status(400).json({
         success: false,
-        message: "缺少必填字段：airId, latitude, longitude, pm25, pm10",
+        message: "缺少必填字段：stationId, latitude, longitude, pm25, pm10",
       });
     }
 
     // 检查空气站是否存在于元数据表
     const [airStations] = await Pool.query(
-      "SELECT * FROM Air WHERE airID = ? AND ownerID = ?",
-      [airId, user.id]
+      "SELECT * FROM Air WHERE stationID = ? AND ownerID = ?",
+      [stationID, user.id]
     );
 
     if (airStations.length === 0) {
+      console.log(`[创建Air上链数据] 监测站不存在: ${stationID}`);
       return res.status(404).json({
         success: false,
         message: "监测站不存在，请先创建监测站元数据",
       });
     }
 
+    console.log(`[创建Air上链数据] 开始上链...`);
+
     // 使用 chainController 上链
     const timestamp = eventTime || new Date().toISOString();
     const chainAsset = await chainController.uploadAirQualityToChain(
-      airId,
+      stationID,
       timestamp,
       latitude,
       longitude,
@@ -938,6 +952,8 @@ const createAirQualityData = async (req, res) => {
       user.userId,
       user.institution
     );
+
+    console.log(`[创建Air上链数据] 上链成功`);
 
     res.status(201).json({
       success: true,
