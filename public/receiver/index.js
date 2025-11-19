@@ -313,7 +313,7 @@ function renderPermissionStatus(asset, type) {
     // 已通过
     section.innerHTML = `
       <p>✅ 权限审核已通过，您可以查看该资产的链上数据</p>
-      <button class="btn-primary" onclick="loadChainData('${type}', '${asset.businessId}', '${asset.animalName || asset.lakeName || asset.plantName || asset.city || ''}')">查看链上数据</button>
+      <button class="btn-primary" onclick="loadChainData('${type}', '${asset.businessId}', '${asset.name || ''}')">查看链上数据</button>
     `;
   } else if (asset.permissionStatus === 2) {
     // 已驳回

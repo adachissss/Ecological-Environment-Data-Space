@@ -249,7 +249,7 @@ const getChainData = async (req, res) => {
     }
 
     const [asset] = await Pool.query(
-      `SELECT id as globalId FROM ${tableName} WHERE ${idField} = ?`,
+      `SELECT id as globalId FROM ${tableName} WHERE ${idField} = ? AND status = 'active' ORDER BY id DESC LIMIT 1`,
       [businessId]
     );
 
@@ -475,9 +475,6 @@ const exportSingleRecord = async (req, res) => {
     // 只对实际数据内容计算哈希（不包含动态的exportId和exportTime）
     const dataString = JSON.stringify(recordData, null, 2);
     const dataHash = crypto.createHash("sha256").update(dataString).digest("hex");
-    
-    console.log('[导出哈希计算] 用于哈希的数据字符串长度:', dataString.length);
-    console.log('[导出哈希计算] 计算出的哈希:', `0x${dataHash}`);
     
     // 更新哈希值
     exportObject.exportInfo.dataHash = `0x${dataHash}`;

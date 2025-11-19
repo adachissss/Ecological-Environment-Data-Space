@@ -282,6 +282,8 @@ function renderLakeTable(data) {
           <th>ID</th>
           <th>湖泊ID</th>
           <th>湖泊名称</th>
+          <th>纬度</th>
+          <th>经度</th>
           <th>状态</th>
         </tr>
       </thead>
@@ -293,6 +295,8 @@ function renderLakeTable(data) {
             <td><small>${item.id}</small></td>
             <td><strong>${item.lakeID}</strong></td>
             <td>${item.lakeName || '-'}</td>
+            <td>${item.latitude || '-'}</td>
+            <td>${item.longitude || '-'}</td>
             <td><span class="status-badge status-${item.status}">${item.status}</span></td>
           </tr>
         `
@@ -304,7 +308,6 @@ function renderLakeTable(data) {
 }
 
 // 渲染空气质量表格
-// 渲染空气质量表格
 function renderAirTable(data) {
   return `
     <table>
@@ -313,6 +316,8 @@ function renderAirTable(data) {
           <th>ID</th>
           <th>监测站ID</th>
           <th>监测站名称</th>
+          <th>纬度</th>
+          <th>经度</th>
           <th>状态</th>
         </tr>
       </thead>
@@ -324,6 +329,8 @@ function renderAirTable(data) {
             <td><small>${item.id}</small></td>
             <td><strong>${item.stationID}</strong></td>
             <td>${item.stationName || '-'}</td>
+            <td>${item.latitude || '-'}</td>
+            <td>${item.longitude || '-'}</td>
             <td><span class="status-badge status-${item.status}">${item.status}</span></td>
           </tr>
         `
@@ -344,6 +351,8 @@ function renderPlantTable(data) {
           <th>植物ID</th>
           <th>植物名称</th>
           <th>物种</th>
+          <th>纬度</th>
+          <th>经度</th>
           <th>状态</th>
         </tr>
       </thead>
@@ -356,6 +365,8 @@ function renderPlantTable(data) {
             <td><strong>${item.plantID}</strong></td>
             <td>${item.plantName || '-'}</td>
             <td>${item.species || '-'}</td>
+            <td>${item.latitude || '-'}</td>
+            <td>${item.longitude || '-'}</td>
             <td><span class="status-badge status-${item.status}">${item.status}</span></td>
           </tr>
         `
@@ -1738,6 +1749,16 @@ function getRegisterMetadataFormFields(type) {
             <label>湖泊名称 <span class="required">*</span></label>
             <input type="text" id="register-lake-name" required placeholder="如: 洞庭湖">
           </div>
+          <div class="form-group">
+            <label>纬度 <span class="required">*</span></label>
+            <input type="number" step="any" id="register-lake-latitude" required placeholder="如: 29.0">
+            <small style="color:#999;">湖泊固定位置</small>
+          </div>
+          <div class="form-group">
+            <label>经度 <span class="required">*</span></label>
+            <input type="number" step="any" id="register-lake-longitude" required placeholder="如: 113.0">
+            <small style="color:#999;">湖泊固定位置</small>
+          </div>
         </div>
       `;
     
@@ -1752,6 +1773,16 @@ function getRegisterMetadataFormFields(type) {
           <div class="form-group">
             <label>监测站名称 <span class="required">*</span></label>
             <input type="text" id="register-air-name" required placeholder="如: 缙云一号观测站">
+          </div>
+          <div class="form-group">
+            <label>纬度 <span class="required">*</span></label>
+            <input type="number" step="any" id="register-air-latitude" required placeholder="如: 39.9">
+            <small style="color:#999;">监测站固定位置</small>
+          </div>
+          <div class="form-group">
+            <label>经度 <span class="required">*</span></label>
+            <input type="number" step="any" id="register-air-longitude" required placeholder="如: 116.4">
+            <small style="color:#999;">监测站固定位置</small>
           </div>
         </div>
       `;
@@ -1771,6 +1802,16 @@ function getRegisterMetadataFormFields(type) {
           <div class="form-group">
             <label>物种 <span class="required">*</span></label>
             <input type="text" id="register-plant-species" required placeholder="如: 银杏科">
+          </div>
+          <div class="form-group">
+            <label>纬度 <span class="required">*</span></label>
+            <input type="number" step="any" id="register-plant-latitude" required placeholder="如: 30.5">
+            <small style="color:#999;">植物固定位置</small>
+          </div>
+          <div class="form-group">
+            <label>经度 <span class="required">*</span></label>
+            <input type="number" step="any" id="register-plant-longitude" required placeholder="如: 120.2">
+            <small style="color:#999;">植物固定位置</small>
           </div>
         </div>
       `;
@@ -1810,29 +1851,35 @@ async function submitRegisterMetadata() {
       case 'lake':
         const lakeID = document.getElementById('register-lake-id')?.value;
         const lakeName = document.getElementById('register-lake-name')?.value;
-        if (!lakeID || !lakeName) {
+        const lakeLat = document.getElementById('register-lake-latitude')?.value;
+        const lakeLng = document.getElementById('register-lake-longitude')?.value;
+        if (!lakeID || !lakeName || !lakeLat || !lakeLng) {
           throw new Error('请填写所有必填字段');
         }
-        metadata = { lakeID, lakeName };
+        metadata = { lakeID, lakeName, latitude: parseFloat(lakeLat), longitude: parseFloat(lakeLng) };
         break;
       
       case 'air':
         const stationID = document.getElementById('register-air-id')?.value;
         const stationName = document.getElementById('register-air-name')?.value;
-        if (!stationID || !stationName) {
+        const airLat = document.getElementById('register-air-latitude')?.value;
+        const airLng = document.getElementById('register-air-longitude')?.value;
+        if (!stationID || !stationName || !airLat || !airLng) {
           throw new Error('请填写所有必填字段');
         }
-        metadata = { stationID, stationName };
+        metadata = { stationID, stationName, latitude: parseFloat(airLat), longitude: parseFloat(airLng) };
         break;
       
       case 'plant':
         const plantID = document.getElementById('register-plant-id')?.value;
         const plantName = document.getElementById('register-plant-name')?.value;
         const plantSpecies = document.getElementById('register-plant-species')?.value;
-        if (!plantID || !plantName || !plantSpecies) {
+        const plantLat = document.getElementById('register-plant-latitude')?.value;
+        const plantLng = document.getElementById('register-plant-longitude')?.value;
+        if (!plantID || !plantName || !plantSpecies || !plantLat || !plantLng) {
           throw new Error('请填写所有必填字段');
         }
-        metadata = { plantID, plantName, species: plantSpecies };
+        metadata = { plantID, plantName, species: plantSpecies, latitude: parseFloat(plantLat), longitude: parseFloat(plantLng) };
         break;
       
       default:
@@ -2003,14 +2050,6 @@ function getUploadDataFormFields(type) {
             <label>水位(m) <span class="required">*</span></label>
             <input type="number" step="any" id="upload-water-level" required>
           </div>
-          <div class="form-group">
-            <label>纬度 <span class="required">*</span></label>
-            <input type="number" step="any" id="upload-latitude" required>
-          </div>
-          <div class="form-group">
-            <label>经度 <span class="required">*</span></label>
-            <input type="number" step="any" id="upload-longitude" required>
-          </div>
         </div>
       `;
     
@@ -2028,18 +2067,20 @@ function getUploadDataFormFields(type) {
             <input type="text" id="upload-air-name" readonly style="background-color: #f5f5f5;">
             <small id="upload-air-name-hint" style="color:#999;">自动填充</small>
           </div>
+          <div class="form-group">
+            <label>纬度</label>
+            <input type="text" id="upload-air-latitude" readonly style="background-color: #f5f5f5;">
+            <small style="color:#999;">从元数据自动填充</small>
+          </div>
+          <div class="form-group">
+            <label>经度</label>
+            <input type="text" id="upload-air-longitude" readonly style="background-color: #f5f5f5;">
+            <small style="color:#999;">从元数据自动填充</small>
+          </div>
         </div>
         
         <h3 style="color:#667eea;margin:25px 0 15px;">监测数据</h3>
         <div class="form-grid">
-          <div class="form-group">
-            <label>纬度 <span class="required">*</span></label>
-            <input type="number" step="any" id="upload-latitude" required>
-          </div>
-          <div class="form-group">
-            <label>经度 <span class="required">*</span></label>
-            <input type="number" step="any" id="upload-longitude" required>
-          </div>
           <div class="form-group">
             <label>PM2.5 (μg/m³) <span class="required">*</span></label>
             <input type="number" step="any" id="upload-pm25" required>
@@ -2082,6 +2123,16 @@ function getUploadDataFormFields(type) {
             <input type="text" id="upload-plant-species" readonly style="background-color: #f5f5f5;">
             <small id="upload-plant-species-hint" style="color:#999;">自动填充</small>
           </div>
+          <div class="form-group">
+            <label>纬度</label>
+            <input type="text" id="upload-plant-latitude" readonly style="background-color: #f5f5f5;">
+            <small style="color:#999;">从元数据自动填充</small>
+          </div>
+          <div class="form-group">
+            <label>经度</label>
+            <input type="text" id="upload-plant-longitude" readonly style="background-color: #f5f5f5;">
+            <small style="color:#999;">从元数据自动填充</small>
+          </div>
         </div>
         
         <h3 style="color:#667eea;margin:25px 0 15px;">监测数据</h3>
@@ -2097,14 +2148,6 @@ function getUploadDataFormFields(type) {
           <div class="form-group">
             <label>高度(m) <span class="required">*</span></label>
             <input type="number" step="any" id="upload-height" required>
-          </div>
-          <div class="form-group">
-            <label>纬度 <span class="required">*</span></label>
-            <input type="number" step="any" id="upload-latitude" required>
-          </div>
-          <div class="form-group">
-            <label>经度 <span class="required">*</span></label>
-            <input type="number" step="any" id="upload-longitude" required>
           </div>
         </div>
       `;
@@ -2158,11 +2201,9 @@ async function submitUploadData() {
         const depth = document.getElementById('upload-depth')?.value;
         const pollutantLevel = document.getElementById('upload-pollutant-level')?.value;
         const waterLevel = document.getElementById('upload-water-level')?.value;
-        const lakeLat = document.getElementById('upload-latitude')?.value;
-        const lakeLng = document.getElementById('upload-longitude')?.value;
         const lakeTime = document.getElementById('upload-event-time')?.value;
         
-        if (!lakeId || !waterQuality || !temperature || !depth || !pollutantLevel || !waterLevel || !lakeLat || !lakeLng) {
+        if (!lakeId || !waterQuality || !temperature || !depth || !pollutantLevel || !waterLevel) {
           throw new Error('请填写所有必填字段');
         }
         
@@ -2172,9 +2213,7 @@ async function submitUploadData() {
           temperature: parseFloat(temperature),
           depth: parseFloat(depth),
           pollutantLevel,
-          waterLevel: parseFloat(waterLevel),
-          latitude: parseFloat(lakeLat),
-          longitude: parseFloat(lakeLng)
+          waterLevel: parseFloat(waterLevel)
         };
         if (lakeTime) {
           chainData.eventTime = new Date(lakeTime).toISOString();
@@ -2183,22 +2222,18 @@ async function submitUploadData() {
       
       case 'air':
         const airId = document.getElementById('upload-air-id')?.value;
-        const airLat = document.getElementById('upload-latitude')?.value;
-        const airLng = document.getElementById('upload-longitude')?.value;
         const pm25 = document.getElementById('upload-pm25')?.value;
         const pm10 = document.getElementById('upload-pm10')?.value;
         const co2 = document.getElementById('upload-co2')?.value;
         const airTemp = document.getElementById('upload-temperature')?.value;
         const humidity = document.getElementById('upload-humidity')?.value;
         
-        if (!airId || !airLat || !airLng || !pm25 || !pm10) {
+        if (!airId || !pm25 || !pm10) {
           throw new Error('请填写所有必填字段');
         }
         
         chainData = {
           stationId: airId,
-          latitude: parseFloat(airLat),
-          longitude: parseFloat(airLng),
           pm25: parseFloat(pm25),
           pm10: parseFloat(pm10),
           co2: co2 ? parseFloat(co2) : 0,
@@ -2211,20 +2246,16 @@ async function submitUploadData() {
         const plantId = document.getElementById('upload-plant-id')?.value;
         const growthStatus = document.getElementById('upload-growth-status')?.value;
         const height = document.getElementById('upload-height')?.value;
-        const plantLat = document.getElementById('upload-latitude')?.value;
-        const plantLng = document.getElementById('upload-longitude')?.value;
         const plantTime = document.getElementById('upload-event-time')?.value;
         
-        if (!plantId || !growthStatus || !height || !plantLat || !plantLng) {
+        if (!plantId || !growthStatus || !height) {
           throw new Error('请填写所有必填字段');
         }
         
         chainData = {
           plantId,
           growthStatus,
-          height: parseFloat(height),
-          latitude: parseFloat(plantLat),
-          longitude: parseFloat(plantLng)
+          height: parseFloat(height)
         };
         if (plantTime) {
           chainData.eventTime = new Date(plantTime).toISOString();
@@ -2350,6 +2381,8 @@ async function queryAirStationInfo(stationID) {
   
   const nameInput = document.getElementById('upload-air-name');
   const nameHint = document.getElementById('upload-air-name-hint');
+  const latInput = document.getElementById('upload-air-latitude');
+  const lngInput = document.getElementById('upload-air-longitude');
   
   try {
     const response = await fetch(`${API_BASE_URL}/org1/metadata/air/${stationID}`, {
@@ -2360,11 +2393,15 @@ async function queryAirStationInfo(stationID) {
       const result = await response.json();
       if (result.success && result.data) {
         nameInput.value = result.data.stationName;
+        latInput.value = result.data.latitude || '';
+        lngInput.value = result.data.longitude || '';
         nameHint.textContent = '✓ 已找到';
         nameHint.style.color = '#27ae60';
       }
     } else {
       nameInput.value = '';
+      latInput.value = '';
+      lngInput.value = '';
       nameHint.textContent = '✗ 该监测站ID未注册，请先注册元数据';
       nameHint.style.color = '#e74c3c';
     }
@@ -2380,6 +2417,8 @@ async function queryPlantInfo(plantID) {
   const speciesInput = document.getElementById('upload-plant-species');
   const nameHint = document.getElementById('upload-plant-name-hint');
   const speciesHint = document.getElementById('upload-plant-species-hint');
+  const latInput = document.getElementById('upload-plant-latitude');
+  const lngInput = document.getElementById('upload-plant-longitude');
   
   try {
     const response = await fetch(`${API_BASE_URL}/org1/metadata/plant/${plantID}`, {
@@ -2391,6 +2430,8 @@ async function queryPlantInfo(plantID) {
       if (result.success && result.data) {
         nameInput.value = result.data.plantName;
         speciesInput.value = result.data.species;
+        latInput.value = result.data.latitude || '';
+        lngInput.value = result.data.longitude || '';
         nameHint.textContent = '✓ 已找到';
         nameHint.style.color = '#27ae60';
         speciesHint.textContent = '✓ 已找到';
@@ -2399,6 +2440,8 @@ async function queryPlantInfo(plantID) {
     } else {
       nameInput.value = '';
       speciesInput.value = '';
+      latInput.value = '';
+      lngInput.value = '';
       nameHint.textContent = '✗ 该植物ID未注册，请先注册元数据';
       nameHint.style.color = '#e74c3c';
     }
