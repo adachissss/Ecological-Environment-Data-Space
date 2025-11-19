@@ -472,25 +472,13 @@ const exportSingleRecord = async (req, res) => {
       data: recordData,
     };
 
-    // 计算整个导出对象的哈希（不包含dataHash字段本身）
-    const tempExportObj = {
-      exportInfo: {
-        exportId,
-        globalId: metaInfo.globalId,
-        businessId,
-        assetType,
-        name: metaInfo[nameField],
-        recordIndex,
-        exportTime,
-      },
-      data: recordData,
-    };
-    const dataString = JSON.stringify(tempExportObj, null, 2);
+    // 只对实际数据内容计算哈希（不包含动态的exportId和exportTime）
+    const dataString = JSON.stringify(recordData, null, 2);
     const dataHash = crypto.createHash("sha256").update(dataString).digest("hex");
     
-    // 更新哈希值
-    exportObject.exportInfo.dataHash = `0x${dataHash}`;
-
+    console.log('[导出哈希计算] 用于哈希的数据字符串长度:', dataString.length);
+    console.log('[导出哈希计算] 计算出的哈希:', `0x${dataHash}`);
+    
     // 更新哈希值
     exportObject.exportInfo.dataHash = `0x${dataHash}`;
 
@@ -513,7 +501,7 @@ const exportSingleRecord = async (req, res) => {
         "Content-Disposition",
         `attachment; filename="${jsonFileName}"`
       );
-      res.json(exportObject);
+      res.send(JSON.stringify(exportObject, null, 2));
     }
   } catch (error) {
     console.error("Export single record error:", error);

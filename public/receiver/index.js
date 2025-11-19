@@ -1105,15 +1105,16 @@ async function handleFileUpload(file) {
   try {
     const fileContent = await file.text();
     
-    // 尝试解析JSON并移除dataHash字段（如果存在）
+    // 尝试解析JSON并提取data字段用于哈希计算
     let contentToHash = fileContent;
     try {
       const jsonData = JSON.parse(fileContent);
       if (jsonData.exportInfo && jsonData.exportInfo.dataHash) {
-        // 创建一个不包含dataHash的副本
-        const cleanData = JSON.parse(fileContent);
-        delete cleanData.exportInfo.dataHash;
-        contentToHash = JSON.stringify(cleanData, null, 2);
+        // 只对data字段计算哈希（不包含动态的exportInfo）
+        contentToHash = JSON.stringify(jsonData.data, null, 2);
+        console.log('原始dataHash:', jsonData.exportInfo.dataHash);
+        console.log('用于哈希的数据字符串长度:', contentToHash.length);
+        console.log('用于哈希的数据前100字符:', contentToHash.substring(0, 100));
       }
     } catch (e) {
       // 如果不是JSON或解析失败，使用原始内容
@@ -1126,6 +1127,8 @@ async function handleFileUpload(file) {
     const hashBuffer = await crypto.subtle.digest('SHA-256', data);
     const hashArray = Array.from(new Uint8Array(hashBuffer));
     const hashHex = hashArray.map(b => b.toString(16).padStart(2, '0')).join('');
+    
+    console.log('前端计算的哈希:', '0x' + hashHex);
     
     const calcTime = Date.now() - startTime;
     
