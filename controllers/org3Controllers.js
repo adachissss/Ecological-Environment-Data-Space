@@ -3,6 +3,7 @@ const {
   getHistryAnimalTrack,
   getHistryPlant,
   getHistryLake,
+  getHistryAirQuality,
 } = require("./chainController");
 const jwtUtil = require("../Utils/jwtController");
 const { getMyPermissions } = require("./org2Controllers");
@@ -235,6 +236,50 @@ module.exports = {
         ok: false,
         message: "Error fetching lake history",
         data: [],
+      });
+    }
+  },
+
+    /** 获取空气质量历史数据（时间范围） */
+  async getHistryAir(req, res) {
+    const user = jwtUtil.parseUserFromToken(req);
+    const userId = user.userId;
+    const institution = user.institution;
+
+    const { assetID, startDate, endDate } = req.body;
+
+    // 参数校验（和其他历史接口完全保持一致）
+    if (!assetID || !startDate || !endDate) {
+      return res
+        .status(400)
+        .json({ ok: false, message: "assetID, startDate, endDate 不能为空" });
+    }
+
+    try {
+      // 调用链上已经写好的函数
+      const rawResult = await getHistryAirQuality(
+        assetID,      
+        startDate,
+        endDate,
+        userId,
+        institution
+      );
+
+      // chaincode 返回的是 JSON 字符串，需要 parse 一次
+      const historyData = typeof rawResult === "string" ? JSON.parse(rawResult) : rawResult;
+
+      res.json({
+        ok: true,
+        message: "获取空气质量历史数据成功",
+        data: historyData,   // 已经是按时间升序的数组
+      });
+    } catch (error) {
+      console.error("Error fetching air quality history:", error);
+      res.status(500).json({
+        ok: false,
+        message: "获取空气质量历史数据失败",
+        data: [],
+        error: error.message || error.toString(),
       });
     }
   },

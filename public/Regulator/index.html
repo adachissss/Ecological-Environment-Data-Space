@@ -181,6 +181,21 @@
         /* 可选：去掉圆角，更像侧边栏 */
     }
 
+    #AirstationHistoryPanel.modal {
+        left: auto !important;
+        /* 干掉 left: 0 */
+        width: 380px !important;
+        /* 干掉 width: 100% */
+        height: 100vh !important;
+        /* 保持全高 */
+        right: 0 !important;
+        /* 强制贴右 */
+        transform: none !important;
+        /* 防止被其他 transform 影响 */
+        border-radius: 0;
+        /* 可选：去掉圆角，更像侧边栏 */
+    }
+
     .close-btn {
         position: absolute;
         top: 10px;
@@ -232,7 +247,7 @@
 
         <!-- 空气质量卡片栏 -->
         <div class="asset-card" id="airQualityCard">
-            <div id="airQualityList"></div>
+            <div id="airQualityList" class="List"></div>
         </div>
     </div>
 
@@ -315,7 +330,15 @@
         </div>
     </div>
 
-
+    <!-- 右侧显示空气质量基站历史记录的侧边栏 -->
+    <div id="AirstationHistoryPanel" class="modal" tabindex="-1">
+        <div class="modal-content" style="padding: 20px;">
+            <button id="closeAirstationHistory" class="close-btn">&times;</button>
+            <h5>空气质量历史记录</h5>
+            <h6 id="airStationInfo"></h6>
+            <div id="airHistoryDetails"></div>
+        </div>
+    </div>
 
 
     <script type="text/javascript">
@@ -466,9 +489,18 @@
                     card.className = 'card';
                     card.innerHTML = `
                         <div class="card-title">空气质量数据</div>
-                        <p>ID: ${item.airID}</p>
-                        <p>airName: ${item.airName}</p>
+                        <p>ID: ${item.stationID}</p>
+                        <p>airName: ${item.stationName}</p>
+                        <p>基站状态${item.status}</p>
                     `;
+
+                    card.addEventListener('click', () => {
+                        document.getElementById('entityId').value = item.stationID;
+                        QUERYCHAINAPI = "getHistryAir";
+                        document.getElementById('historyResult').innerHTML = ``;
+
+                        new bootstrap.Modal(document.getElementById('historyModal')).show();
+                    });
                     airQualityList.appendChild(card);
                 });
             }
@@ -508,6 +540,7 @@
 
             const result = await response.json();
             document.getElementById('historyResult').innerHTML = `<p>查询成功！共 ${result.data.length} 条历史记录</p>`;
+
             if (QUERYCHAINAPI === "getHistryLake") {
                 new bootstrap.Modal(document.getElementById('historyModal')).hide();
 
@@ -572,7 +605,7 @@
 
                 document.getElementById('closeLakeHistory').addEventListener('click', () => {
                     document.getElementById('lakeHistoryPanel').style.display = 'none';
-                    document.getElementById('lakeHistoryDetails').innerHTML = ''; 
+                    document.getElementById('lakeHistoryDetails').innerHTML = '';
                 });
 
             } else if (QUERYCHAINAPI === "getHistryPlant") {
@@ -640,10 +673,97 @@
                     document.getElementById('plantHistoryDetails').innerHTML = ''; // 清空历史记录
 
                 });
+            }         // ====================== 空气质量历史查询处理 ======================
+            else if (QUERYCHAINAPI === "getHistryAir") {
+                new bootstrap.Modal(document.getElementById('historyModal')).hide();
+
+                // 打开右侧空气质量历史面板
+                document.getElementById('AirstationHistoryPanel').style.display = 'block';
+
+                const airHistoryDetails = document.getElementById('airHistoryDetails');
+                const airStationInfo = document.getElementById('airStationInfo');
+                airHistoryDetails.innerHTML = '';
+                clearPreviousTrack();
+
+                let stationMarkerAdded = false;
+
+                result.data.forEach(item => {
+
+                    const {
+                        stationID,
+                        stationName,
+                        pm25,
+                        pm10,
+                        co2,
+                        temperature,
+                        humidity,
+                        timestampMs
+                    } = item;
+
+                    // 计算可读时间
+                    const time = new Date(timestampMs).toLocaleString();
+
+                    // 每条记录卡片
+                    const recordDiv = document.createElement('div');
+                    recordDiv.className = 'mb-3 card';
+                    recordDiv.style.width = '100%';
+                    recordDiv.innerHTML = `
+                    <div class="card-body">
+                        <h6 class="card-title">ID: ${stationID}</h6>
+                        <p><strong>记录时间：</strong>${time}</p>
+                        <p><strong>PM2.5：</strong>${pm25} μg/m³</p>
+                        <p><strong>PM10：</strong>${pm10} μg/m³</p>
+                        <p><strong>CO₂：</strong>${co2} ppm</p>
+                        <p><strong>温度：</strong>${temperature}°C</p>
+                        <p><strong>湿度：</strong>${humidity}%</p>
+                    </div>
+                `;
+                    airHistoryDetails.appendChild(recordDiv);
+
+
+                    // 把这整段替换掉你现在的空气标记代码
+                    if (!stationMarkerAdded && item.location) {
+                        // 空气链码字段写反了，必须手动纠正
+                        const actualLng = parseFloat(item.location.latitude);   // 106.xx → 正确经度
+                        const actualLat = parseFloat(item.location.longitude);  // 29.xx → 正确纬度
+
+                        if (actualLng && actualLat) {
+                            airStationInfo.innerHTML = `基站名称: ${stationName || '未知'}<br>基站ID: ${stationID}`;
+                            console.log("空气站正确坐标：", [actualLng, actualLat]);
+
+                            // 再加一次高德坐标转换（防200-500米偏移）
+                            AMap.convertFrom([actualLng, actualLat], 'gps', (status, result) => {
+                                if (result.info === 'ok') {
+                                    const gcj02 = result.locations[0];
+                                    const position = [gcj02.lng, gcj02.lat];
+
+                                    const marker = new AMap.Marker({
+                                        position: position,
+                                        title: `${stationName || '空气监测站'}（${stationID}）`,
+                                        icon: "https://webapi.amap.com/theme/v1.3/markers/n/mark_r.png"
+                                    });
+                                    marker.setMap(map);
+                                    currentMarkers.push(marker);
+                                    stationMarkerAdded = true;
+                                    map.setFitView(currentMarkers);
+                                }
+                            });
+                        }
+                    }
+                });
+
+                // 自动缩放到基站点
+                if (currentMarkers.length > 0) {
+                    map.setFitView(currentMarkers);
+                }
+
+                // 关闭侧边栏按钮（只绑定一次）
+                document.getElementById('closeAirstationHistory').onclick = () => {
+                    document.getElementById('AirstationHistoryPanel').style.display = 'none';
+                    airHistoryDetails.innerHTML = '';
+                    // clearPreviousTrack();
+                };
             }
-
-
-
         });
 
 

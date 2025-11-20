@@ -12,6 +12,7 @@ router.get("/getAllWarningRecords",verifyToken,org3Controller.getAllWarningRecor
 router.post("/getHistryAnimalTrack",verifyToken,org3Controller.getHistryAnimalTrack);
 router.post("/getHistryPlant",verifyToken,org3Controller.getHistryPlant);
 router.post("/getHistryLake",verifyToken,org3Controller.getHistryLake);
+router.post("/getHistryAir",verifyToken,org3Controller.getHistryAir);
 router.get("/getPermissions",verifyToken,org3Controller.getPermissions);
 router.post("/allowPermission",verifyToken,org3Controller.allowPermission);
 router.post("/updatepermissionStatus",verifyToken,org3Controller.updatepermissionStatus);

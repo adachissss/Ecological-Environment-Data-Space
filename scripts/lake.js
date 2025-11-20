@@ -119,7 +119,7 @@ console.log(
 const config = {
   headers: {
     "Content-Type": "application/json",
-    Authorization: `${token}`, // 注意这里是完整 Bearer 前缀也可以，但你的后端接受这种格式
+    "authorization": `Bearer ${token}`, // 注意这里是完整 Bearer 前缀也可以，但你的后端接受这种格式
   },
   timeout: 10000, // 10秒超时
 };

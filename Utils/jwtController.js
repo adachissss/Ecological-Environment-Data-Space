@@ -76,9 +76,11 @@ const jwtUtil = {
    */
   parseUserFromToken(req) {
     const authHeader = req.headers["authorization"];
+    
     if (!authHeader) throw new Error("未提供 Token");
 
     const token = authHeader.split(" ")[1];
+
     if (!token) throw new Error("Token 格式错误");
 
     const payload = jwtUtil.verifyToken(token); // 自动抛错
@@ -96,20 +98,25 @@ const jwtUtil = {
    */
   verifyTokenMiddleware(req, res, next) {
     try {
-
       const authHeader = req.headers["authorization"];
-      
+
+
       if (!authHeader) {
-        return res.status(401).json({ success: false, message: "未提供 Token" });
+        return res
+          .status(401)
+          .json({ success: false, message: "未提供 Token" });
       }
 
       const token = authHeader.split(" ")[1];
+
       if (!token) {
-        return res.status(401).json({ success: false, message: "Token 格式错误" });
+        return res
+          .status(401)
+          .json({ success: false, message: "Token 格式错误" });
       }
 
       const payload = jwt.verify(token, SECRET_KEY);
-      
+
       // 将用户信息附加到请求对象
       req.user = {
         id: payload.id,
@@ -117,11 +124,13 @@ const jwtUtil = {
         callerId: payload.callerId,
         institution: payload.institution,
       };
-      
+
       next();
     } catch (err) {
       console.error("Token 验证失败:", err.message);
-      return res.status(401).json({ success: false, message: "无效或过期的 Token" });
+      return res
+        .status(401)
+        .json({ success: false, message: "无效或过期的 Token" });
     }
   },
 };

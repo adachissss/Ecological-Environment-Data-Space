@@ -73,7 +73,7 @@ const plantDataWithUserInfo = plantData.map((data) => ({
 const config = {
   headers: {
     "Content-Type": "application/json",
-    Authorization: `${token}`,
+    "authorization": `Bearer ${token}`,
   },
 };
 

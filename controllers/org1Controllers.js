@@ -216,6 +216,7 @@ const getPlants = async (req, res) => {
  */
 const createAnimalTrack = async (req, res) => {
   try {
+    console.log("1");
     const user = jwtUtil.parseUserFromToken(req);
 
     // 检查用户是否来自 Org1
