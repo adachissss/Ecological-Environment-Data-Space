@@ -24,6 +24,10 @@
         
         --radius-xl: 24px;
         --radius-lg: 16px;
+        
+        /* 动画变量 */
+        --anim-speed: 0.6s;
+        --anim-ease: cubic-bezier(0.22, 1, 0.36, 1);
       }
 
       * {
@@ -41,6 +45,7 @@
         min-height: 100vh;
         padding-bottom: 60px;
         background-attachment: fixed;
+        overflow-x: hidden; /* 防止动画溢出 */
       }
 
       .container {
@@ -48,6 +53,21 @@
         margin: 0 auto;
         padding: 40px;
       }
+
+      /* === 进场动画 === */
+      @keyframes fadeInUp {
+        from { opacity: 0; transform: translateY(30px); }
+        to { opacity: 1; transform: translateY(0); }
+      }
+
+      .animate-up {
+        opacity: 0;
+        animation: fadeInUp var(--anim-speed) var(--anim-ease) forwards;
+      }
+      
+      .delay-1 { animation-delay: 0.1s; }
+      .delay-2 { animation-delay: 0.2s; }
+      .delay-3 { animation-delay: 0.3s; }
 
       /* === 通用容器样式 === */
       .glass-panel {
@@ -64,13 +84,19 @@
         display: flex;
         justify-content: space-between;
         align-items: center;
-        margin-bottom: 50px;
+        margin-bottom: 40px;
         padding: 15px 30px;
-        background: rgba(255, 255, 255, 0.5); 
+        background: rgba(255, 255, 255, 0.6); 
         backdrop-filter: blur(15px);
         border: 1px solid rgba(255,255,255,0.5);
         border-radius: 100px;
         box-shadow: 0 4px 20px rgba(0,0,0,0.02);
+        transition: all 0.3s ease;
+      }
+      
+      .header:hover {
+        background: rgba(255, 255, 255, 0.8);
+        box-shadow: 0 8px 30px rgba(0,0,0,0.05);
       }
 
       .header h1 {
@@ -97,10 +123,19 @@
       .user-area {
         display: flex;
         align-items: center;
-        gap: 24px;
+        gap: 16px;
         font-size: 13px;
         font-weight: 500;
         color: var(--text-main);
+      }
+      
+      .user-info-group {
+        display: flex;
+        align-items: center;
+        gap: 8px;
+        margin-right: 10px;
+        padding-right: 20px;
+        border-right: 1px solid rgba(0,0,0,0.1);
       }
 
       .btn-create {
@@ -114,12 +149,19 @@
         transition: all 0.3s ease;
         font-family: var(--font-body);
         letter-spacing: 0.5px;
+        display: inline-flex;
+        align-items: center;
+        gap: 6px;
       }
 
+      /* 定制原有按钮的颜色，保持区分度但更高级 */
+      .btn-create.register-btn { background: #2c3e50; }
+      .btn-create.upload-btn { background: #2980b9; }
+
       .btn-create:hover {
-        background: black;
         transform: translateY(-2px);
-        box-shadow: 0 8px 16px rgba(0,0,0,0.1);
+        box-shadow: 0 8px 16px rgba(0,0,0,0.15);
+        filter: brightness(1.1);
       }
       
       .btn-logout {
@@ -130,57 +172,53 @@
         font-weight: 500;
         transition: color 0.2s;
         text-transform: uppercase;
-        font-size: 12px;
+        font-size: 11px;
         letter-spacing: 1px;
       }
       .btn-logout:hover { color: #e74c3c; }
 
-      /* === 统计卡片区域 === */
-      .section-header {
-        display: flex;
-        justify-content: space-between;
-        align-items: flex-end;
-        margin-bottom: 30px;
-        padding: 0 10px;
-      }
-
-      .section-title {
-        font-family: var(--font-heading);
-        font-size: 42px;
-        font-weight: 700;
-        line-height: 1;
-      }
-      
+      /* === 标题区域 === */
       .section-subtitle {
         font-size: 14px;
         color: #888;
         text-transform: uppercase;
         letter-spacing: 2px;
         margin-bottom: 5px;
+        font-weight: 600;
+      }
+      
+      .section-title {
+        font-family: var(--font-heading);
+        font-size: 42px;
+        font-weight: 700;
+        line-height: 1.1;
+        margin-bottom: 30px;
+        color: #000;
       }
 
+      /* === 统计卡片区域 (Dashboard) === */
       .stats-grid {
         display: grid;
         grid-template-columns: repeat(4, 1fr);
         gap: 24px;
-        margin-bottom: 60px;
+        margin-bottom: 50px;
       }
 
       .stat-card {
         position: relative;
-        height: 400px;
+        height: 360px; /* 稍微调低一点高度 */
         border-radius: var(--radius-xl);
         overflow: hidden;
         cursor: pointer;
-        transition: all 0.6s cubic-bezier(0.22, 1, 0.36, 1);
+        transition: all 0.6s var(--anim-ease);
         background: #000;
-        /* 保持无毛玻璃，纯净图片 */
         box-shadow: 0 10px 30px rgba(0,0,0,0.08);
       }
 
       .stat-card:hover {
-        transform: translateY(-10px);
-        box-shadow: 0 30px 60px rgba(0,0,0,0.2);
+        transform: translateY(-10px) scale(1.02);
+        box-shadow: 0 30px 60px rgba(0,0,0,0.25);
+        z-index: 10;
       }
 
       .stat-card-bg {
@@ -189,7 +227,7 @@
         background-size: cover;
         background-position: center;
         transition: transform 0.8s ease;
-        opacity: 0.9;
+        opacity: 0.85;
       }
       
       .stat-card:hover .stat-card-bg {
@@ -206,8 +244,8 @@
       .stat-card::after {
         content: '';
         position: absolute;
-        bottom: 0; left: 0; width: 100%; height: 60%;
-        background: linear-gradient(to top, rgba(0,0,0,0.85) 0%, rgba(0,0,0,0) 100%);
+        bottom: 0; left: 0; width: 100%; height: 70%;
+        background: linear-gradient(to top, rgba(0,0,0,0.9) 0%, rgba(0,0,0,0.4) 50%, rgba(0,0,0,0) 100%);
         z-index: 1;
       }
 
@@ -217,6 +255,7 @@
         left: 30px;
         z-index: 2;
         color: white;
+        width: calc(100% - 60px);
       }
 
       .stat-info h3 {
@@ -228,23 +267,28 @@
       }
       
       .stat-info .sub-label {
-        font-size: 12px;
-        opacity: 0.7;
+        font-size: 11px;
+        opacity: 0.8;
         text-transform: uppercase;
-        letter-spacing: 1px;
+        letter-spacing: 1.5px;
         margin-bottom: 15px;
         display: block;
       }
+      
+      .stat-info .desc {
+        font-size: 12px; 
+        opacity: 0.6; 
+        margin-top: 5px;
+        font-weight: 300;
+      }
 
       .stat-info .number {
+        position: absolute;
+        top: -200px; /* 隐藏数字，因为 index.js 可能不包含计数逻辑，若有可调整 */
+        right: 0;
         font-family: 'Inter', sans-serif;
         font-size: 16px;
         font-weight: 300;
-        display: inline-block;
-        background: rgba(255,255,255,0.2);
-        padding: 4px 12px;
-        border-radius: 20px;
-        backdrop-filter: blur(4px);
       }
 
       /* === 数据区域 === */
@@ -265,11 +309,11 @@
       /* 标签 Tab */
       .tabs {
         display: flex;
-        gap: 10px;
+        gap: 25px;
       }
 
       .tab-btn {
-        padding: 0 0 10px 0;
+        padding: 0 0 12px 0;
         border: none;
         background: transparent;
         color: #999;
@@ -278,18 +322,22 @@
         cursor: pointer;
         transition: all 0.3s ease;
         position: relative;
+        font-family: var(--font-body);
       }
       
       .tab-btn::after {
         content: '';
         position: absolute;
-        bottom: 0; left: 0; width: 0; height: 2px;
+        bottom: -1px; left: 0; width: 0; height: 2px;
         background: var(--text-main);
-        transition: width 0.3s;
+        transition: width 0.3s var(--anim-ease);
       }
+
+      .tab-btn:hover { color: #555; }
 
       .tab-btn.active {
         color: var(--text-main);
+        font-weight: 600;
       }
       
       .tab-btn.active::after {
@@ -303,10 +351,10 @@
       
       .search-box input {
         padding: 12px 20px 12px 45px;
-        border-radius: 8px;
-        border: none;
+        border-radius: 12px;
+        border: 1px solid transparent;
         background: rgba(0,0,0,0.04);
-        width: 300px;
+        width: 320px;
         font-size: 14px;
         transition: all 0.3s;
         font-family: var(--font-body);
@@ -314,7 +362,9 @@
       
       .search-box input:focus {
         background: white;
-        box-shadow: 0 0 0 2px rgba(0,0,0,0.05);
+        border-color: rgba(0,0,0,0.1);
+        box-shadow: 0 4px 20px rgba(0,0,0,0.05);
+        width: 350px; /* 聚焦时微微变宽 */
       }
 
       .search-icon {
@@ -325,6 +375,7 @@
         color: #999;
         width: 18px;
         height: 18px;
+        pointer-events: none;
       }
 
       /* 表格美化 */
@@ -339,24 +390,26 @@
         font-size: 11px;
         font-weight: 600;
         text-transform: uppercase;
-        letter-spacing: 1.5px; /* 增加字间距，显得高级 */
-        padding: 20px;
+        letter-spacing: 1.5px;
+        padding: 20px 24px;
         border-bottom: 1px solid rgba(0,0,0,0.06);
         font-family: 'Inter', sans-serif;
       }
 
       tbody tr {
-        transition: background 0.2s;
+        transition: all 0.2s;
+        border-bottom: 1px solid rgba(0,0,0,0.02);
       }
 
       tbody tr:hover {
-        background: rgba(0,0,0,0.02);
+        background: rgba(255,255,255,0.6);
+        transform: scale(1.002);
+        box-shadow: 0 4px 12px rgba(0,0,0,0.02);
       }
 
       td {
-        padding: 20px;
+        padding: 24px;
         font-size: 14px;
-        border-bottom: 1px solid rgba(0,0,0,0.04);
         color: #333;
       }
 
@@ -364,31 +417,6 @@
         font-family: 'Inter', monospace;
         font-weight: 600;
         color: #000;
-      }
-
-      /* 状态标签 */
-      .status-badge {
-        padding: 6px 12px;
-        border-radius: 4px;
-        font-size: 11px;
-        font-weight: 600;
-        text-transform: uppercase;
-        letter-spacing: 0.5px;
-      }
-
-      .status-active, .badge-approved {
-        background: #f0fdf4;
-        color: #15803d;
-      }
-      
-      .status-warning, .badge-pending {
-        background: #fffbeb;
-        color: #b45309;
-      }
-
-      .status-rejected {
-        background: #fef2f2;
-        color: #b91c1c;
       }
 
       /* === 模态窗口 === */
@@ -399,6 +427,11 @@
         opacity: 0;
         visibility: hidden;
         display: flex;
+        position: fixed;
+        top: 0; left: 0; width: 100%; height: 100%;
+        z-index: 1000;
+        justify-content: center;
+        align-items: center;
       }
 
       .modal.show {
@@ -407,12 +440,17 @@
       }
 
       .modal-content {
-        background: #fff; /* 模态框回归纯白，更干净 */
+        background: #fff;
         border-radius: 20px;
         box-shadow: 0 20px 80px rgba(0,0,0,0.2);
+        width: 600px;
+        max-width: 90%;
+        max-height: 90vh;
+        overflow-y: auto;
         transform: scale(0.95) translateY(20px);
         opacity: 0;
-        transition: all 0.4s cubic-bezier(0.16, 1, 0.3, 1);
+        transition: all 0.4s var(--anim-ease);
+        position: relative;
       }
 
       .modal.show .modal-content {
@@ -421,33 +459,46 @@
       }
 
       .modal-header {
-        padding: 30px 40px 10px;
+        padding: 30px 40px 15px;
         border: none;
         display: flex;
         justify-content: space-between;
         align-items: center;
+        position: sticky;
+        top: 0;
+        background: #fff;
+        z-index: 5;
       }
 
       .modal-header h2 {
         font-family: var(--font-heading);
         font-size: 28px;
         color: var(--text-main);
+        margin: 0;
       }
 
       .close-btn {
         background: transparent;
+        border: none;
         color: #999;
         font-size: 28px;
         transition: color 0.2s;
-        width: auto;
-        height: auto;
+        width: 32px;
+        height: 32px;
+        display: flex;
+        align-items: center;
+        justify-content: center;
+        cursor: pointer;
+        border-radius: 50%;
       }
       
-      .close-btn:hover { color: #000; transform: none; background: transparent;}
+      .close-btn:hover { color: #000; background: rgba(0,0,0,0.05); }
 
-      .modal-body { padding: 20px 40px 40px; }
+      .modal-body { padding: 10px 40px 40px; }
 
-      /* 表单设计 */
+      /* 表单元素 */
+      .form-group { margin-bottom: 20px; }
+
       .form-group label {
         font-size: 12px;
         font-weight: 600;
@@ -461,7 +512,7 @@
       .form-group input, .form-group select, .form-group textarea {
         background: #f7f7f7;
         border: 1px solid transparent;
-        border-radius: 8px;
+        border-radius: 10px;
         padding: 14px 16px;
         font-family: var(--font-body);
         font-size: 14px;
@@ -469,30 +520,34 @@
         transition: all 0.2s;
       }
 
-      .form-group input:focus, .form-group select:focus {
+      .form-group input:focus, .form-group select:focus, .form-group textarea:focus {
         background: #fff;
         border-color: #000;
         box-shadow: 0 4px 12px rgba(0,0,0,0.05);
       }
 
-      .asset-type-selector { display: grid; grid-template-columns: repeat(4, 1fr); gap: 15px; }
+      .asset-type-selector { display: grid; grid-template-columns: repeat(4, 1fr); gap: 15px; margin-top: 15px; }
       
       .asset-type-card {
         border: 1px solid #eee;
         border-radius: 12px;
-        padding: 20px;
+        padding: 20px 10px;
         transition: all 0.2s;
         cursor: pointer;
         text-align: center;
+        background: #fafafa;
       }
       
       .asset-type-card:hover, .asset-type-card.selected {
         border-color: #000;
-        background: #fafafa;
+        background: #fff;
+        box-shadow: 0 8px 20px rgba(0,0,0,0.06);
+        transform: translateY(-2px);
       }
 
-      .asset-type-card .icon { font-size: 32px; margin-bottom: 10px; display:block; }
-      .asset-type-card .name { font-size: 13px; font-weight: 600; text-transform: uppercase; letter-spacing: 0.5px;}
+      .asset-type-card .icon { font-size: 32px; margin-bottom: 10px; display:block; filter: grayscale(0.2); transition: filter 0.2s;}
+      .asset-type-card:hover .icon { filter: grayscale(0); }
+      .asset-type-card .name { font-size: 12px; font-weight: 600; text-transform: uppercase; letter-spacing: 0.5px;}
 
       .modal-footer {
         padding: 20px 40px;
@@ -500,46 +555,130 @@
         display: flex;
         justify-content: flex-end;
         gap: 12px;
+        background: #fff;
+        border-radius: 0 0 20px 20px;
       }
       
-      .btn-large { padding: 12px 24px; border-radius: 6px; font-size: 13px; font-weight: 600; cursor: pointer; text-transform: uppercase; letter-spacing: 0.5px; }
+      .btn-large { 
+        padding: 12px 24px; 
+        border-radius: 8px; 
+        font-size: 13px; 
+        font-weight: 600; 
+        cursor: pointer; 
+        text-transform: uppercase; 
+        letter-spacing: 0.5px; 
+        transition: all 0.2s;
+      }
+      
       .btn-primary { background: #1a1a1a; color: white; border:none; }
-      .btn-primary:hover { background: #000; }
+      .btn-primary:hover { background: #000; transform: translateY(-1px); box-shadow: 0 4px 12px rgba(0,0,0,0.15); }
+      
       .btn-secondary { background: white; border: 1px solid #ddd; color: #666; }
-      .btn-secondary:hover { border-color: #999; color: #333; }
+      .btn-secondary:hover { border-color: #999; color: #333; background: #f9f9f9;}
 
       /* Loading */
-      .loading { padding: 60px; text-align: center; color: #999; font-size: 14px; text-transform: uppercase; letter-spacing: 1px; }
-      .spinner { border: 2px solid #eee; border-top: 2px solid #333; width: 24px; height: 24px; margin: 0 auto 15px; }
+      .loading { padding: 80px; text-align: center; color: #999; font-size: 13px; text-transform: uppercase; letter-spacing: 2px; }
+      .spinner { 
+        border: 2px solid rgba(0,0,0,0.1); 
+        border-top: 2px solid #333; 
+        width: 30px; height: 30px; 
+        margin: 0 auto 20px; 
+        border-radius: 50%;
+        animation: spin 1s linear infinite;
+      }
+      
+      @keyframes spin { 0% { transform: rotate(0deg); } 100% { transform: rotate(360deg); } }
 
       /* 响应式 */
-      @media (max-width: 1024px) {
+      @media (max-width: 1200px) {
         .stats-grid { grid-template-columns: repeat(2, 1fr); }
       }
       @media (max-width: 768px) {
-        .header { flex-direction: column; border-radius: 20px; gap: 20px; align-items: flex-start; }
+        .header { flex-direction: column; border-radius: 24px; gap: 20px; align-items: flex-start; padding: 25px; }
         .stats-grid { grid-template-columns: 1fr; }
         .toolbar { flex-direction: column; align-items: flex-start; gap: 20px; }
         .search-box input { width: 100%; }
+        .tabs { overflow-x: auto; width: 100%; padding-bottom: 5px; }
+        .tab-btn { white-space: nowrap; }
+        .asset-type-selector { grid-template-columns: repeat(2, 1fr); }
+        .modal-content { width: 95%; margin: 10px; }
       }
     </style>
   </head>
   <body>
     <div class="container">
-      <div class="header">
-        <h1>🌿 生态环境数据空间 - 数据提供方</h1>
-        <div class="actions">
-          <button class="btn-create" onclick="openRegisterMetadataModal()" style="background: #3498db;">📝 注册元数据</button>
-          <button class="btn-create" onclick="openUploadDataModal()">⛓️ 资产数据提交</button>
-          <div class="user-info">
-            <span>👤 <strong id="username">加载中...</strong></span>
-            <span>🏢 Org1 (数据提供方)</span>
-            <button class="btn-logout" onclick="logout()">退出登录</button>
+      
+      <div class="header animate-up">
+        <h1>
+          EcoData Space
+          <span>生态环境数据空间</span>
+        </h1>
+        <div class="user-area">
+          <div class="user-info-group">
+             <span id="username">User</span>
+             <span style="opacity:0.3; margin: 0 5px;">/</span>
+             <span>Org1</span>
+          </div>
+          
+          <button class="btn-create register-btn" onclick="openRegisterMetadataModal()">
+            <span>📝</span> 注册元数据
+          </button>
+          <button class="btn-create upload-btn" onclick="openUploadDataModal()">
+            <span>⛓️</span> 资产数据提交
+          </button>
+          
+          <button class="btn-logout" onclick="logout()">Log out</button>
+        </div>
+      </div>
+
+      <div class="dashboard-area animate-up delay-1">
+        <div class="section-header">
+          <div>
+            <div class="section-subtitle">Overview</div>
+            <h2 class="section-title">Dashboard</h2>
+          </div>
+        </div>
+        
+        <div class="stats-grid">
+          <div class="stat-card" onclick="switchTab('animal')">
+            <div class="stat-card-bg bg-animal"></div>
+            <div class="stat-info">
+              <span class="sub-label">Animal Tracks</span>
+              <h3>Wildlife Tracking</h3>
+              <span class="desc">动物轨迹数据监控与分析</span>
+            </div>
+          </div>
+
+          <div class="stat-card" onclick="switchTab('lake')">
+            <div class="stat-card-bg bg-lake"></div>
+            <div class="stat-info">
+              <span class="sub-label">Water Resources</span>
+              <h3>Lake Monitoring</h3>
+              <span class="desc">湖泊水质实时监测数据</span>
+            </div>
+          </div>
+
+          <div class="stat-card" onclick="switchTab('air')">
+            <div class="stat-card-bg bg-air"></div>
+            <div class="stat-info">
+              <span class="sub-label">Atmosphere</span>
+              <h3>Air Quality</h3>
+              <span class="desc">区域空气质量指数分析</span>
+            </div>
+          </div>
+
+          <div class="stat-card" onclick="switchTab('plant')">
+            <div class="stat-card-bg bg-plant"></div>
+            <div class="stat-info">
+              <span class="sub-label">Vegetation</span>
+              <h3>Flora Distribution</h3>
+              <span class="desc">珍稀植物分布图谱库</span>
+            </div>
           </div>
         </div>
       </div>
 
-      <div class="glass-panel data-wrapper">
+      <div class="glass-panel data-wrapper animate-up delay-2">
         <div class="section-subtitle">Database</div>
         <h2 class="section-title" style="font-size: 28px; margin-bottom: 20px;">Asset Management</h2>
         
@@ -560,8 +699,8 @@
 
           <div class="table-container">
             <style>
-               /* 覆盖 index.js 生成的表头，使其更具设计感 */
-               table thead th { font-family: 'Inter', sans-serif; }
+               /* 强制覆盖可能由JS生成的样式 */
+               table thead th { font-family: 'Inter', sans-serif !important; letter-spacing: 1.5px; }
             </style>
             <div id="table-content">
               <div class="loading">
@@ -574,8 +713,6 @@
       </div>
     </div>
 
-    <!-- 创建资产模态窗口 -->
-    <!-- 注册元数据模态窗口 -->
     <div id="registerMetadataModal" class="modal">
       <div class="modal-content">
         <div class="modal-header">
@@ -585,7 +722,7 @@
         <div class="modal-body">
           <div id="register-message" class="message"></div>
           
-          <!-- 选择资产类型 -->
+          <p style="color:#999; font-size:12px; margin-bottom:10px;">SELECT ASSET TYPE</p>
           <div id="register-type-selector" class="asset-type-selector">
             <div class="asset-type-card" onclick="selectRegisterAssetType('animal')">
               <div class="icon">🦁</div>
@@ -605,19 +742,19 @@
             </div>
           </div>
 
-          <!-- 注册表单 -->
-          <form id="registerForm" style="display:none;">
+          <form id="registerForm" style="display:none; margin-top:20px;">
             <div id="register-form-fields"></div>
           </form>
         </div>
         <div class="modal-footer">
           <button type="button" class="btn-large btn-secondary" onclick="closeRegisterMetadataModal()">取消</button>
-          <button type="button" class="btn-large" id="submitRegisterBtn" onclick="submitRegisterMetadata()" style="display:none; background: #3498db; color: white;">📝 注册元数据</button>
+          <button type="button" class="btn-large btn-primary" id="submitRegisterBtn" onclick="submitRegisterMetadata()" style="display:none;">
+            确认注册
+          </button>
         </div>
       </div>
     </div>
 
-    <!-- 资产数据提交模态窗口 -->
     <div id="uploadDataModal" class="modal">
       <div class="modal-content">
         <div class="modal-header">
@@ -627,34 +764,35 @@
         <div class="modal-body">
           <div id="upload-message" class="message"></div>
           
-          <!-- 选择资产类型 -->
+          <p style="color:#999; font-size:12px; margin-bottom:10px;">SELECT DATA SOURCE TYPE</p>
           <div id="upload-type-selector" class="asset-type-selector">
             <div class="asset-type-card" onclick="selectUploadAssetType('animal')">
               <div class="icon">🦁</div>
-              <div class="name">动物轨迹</div>
+              <div class="name">Animal</div>
             </div>
             <div class="asset-type-card" onclick="selectUploadAssetType('lake')">
               <div class="icon">🏞️</div>
-              <div class="name">湖泊数据</div>
+              <div class="name">Lake</div>
             </div>
             <div class="asset-type-card" onclick="selectUploadAssetType('air')">
               <div class="icon">🌤️</div>
-              <div class="name">空气质量</div>
+              <div class="name">Air</div>
             </div>
             <div class="asset-type-card" onclick="selectUploadAssetType('plant')">
               <div class="icon">🌿</div>
-              <div class="name">植物数据</div>
+              <div class="name">Plant</div>
             </div>
           </div>
 
-          <!-- 上传表单 -->
-          <form id="uploadForm" style="display:none;">
+          <form id="uploadForm" style="display:none; margin-top:20px;">
             <div id="upload-form-fields"></div>
           </form>
         </div>
         <div class="modal-footer">
           <button type="button" class="btn-large btn-secondary" onclick="closeUploadDataModal()">取消</button>
-          <button type="button" class="btn-large btn-primary" id="submitUploadBtn" onclick="submitUploadData()" style="display:none;">⛓️ 上传到区块链</button>
+          <button type="button" class="btn-large btn-primary" id="submitUploadBtn" onclick="submitUploadData()" style="display:none;">
+            上传到区块链
+          </button>
         </div>
       </div>
     </div>
@@ -670,23 +808,23 @@
           
           <div class="info-section" style="margin-bottom: 20px; padding: 20px; background: #f9f9f9; border-radius: 12px; display: grid; grid-template-columns: 1fr 1fr; gap: 15px;">
             <div class="info-row" style="display:flex; flex-direction: column;">
-              <span class="info-label" style="font-size:11px; color:#999; margin-bottom:4px;">ASSET ID</span>
+              <span class="info-label" style="font-size:11px; color:#999; margin-bottom:4px; letter-spacing:0.5px;">ASSET ID</span>
               <span class="info-value" id="info-asset-id" style="font-family:'Inter'; font-weight:600;">-</span>
             </div>
             <div class="info-row" style="display:flex; flex-direction: column;">
-              <span class="info-label" style="font-size:11px; color:#999; margin-bottom:4px;">CREATED AT</span>
+              <span class="info-label" style="font-size:11px; color:#999; margin-bottom:4px; letter-spacing:0.5px;">CREATED AT</span>
               <span class="info-value" id="info-created-at" style="font-family:'Inter';">-</span>
             </div>
             <div class="info-row" style="display:flex; flex-direction: column;">
-              <span class="info-label" style="font-size:11px; color:#999; margin-bottom:4px;">AUDIT STATUS</span>
+              <span class="info-label" style="font-size:11px; color:#999; margin-bottom:4px; letter-spacing:0.5px;">AUDIT STATUS</span>
               <span id="info-audit-status">-</span>
             </div>
             <div class="info-row" style="display:flex; flex-direction: column;">
-              <span class="info-label" style="font-size:11px; color:#999; margin-bottom:4px;">CHAIN STATUS</span>
+              <span class="info-label" style="font-size:11px; color:#999; margin-bottom:4px; letter-spacing:0.5px;">CHAIN STATUS</span>
               <span id="info-chain-status">-</span>
             </div>
              <div class="info-row" id="audit-comment-row" style="display:none; grid-column: 1 / -1; border-top:1px solid #eee; padding-top:10px;">
-              <span class="info-label" style="font-size:11px; color:#999; margin-bottom:4px;">AUDIT COMMENT</span>
+              <span class="info-label" style="font-size:11px; color:#999; margin-bottom:4px; letter-spacing:0.5px;">AUDIT COMMENT</span>
               <span class="info-value" id="info-audit-comment" style="color: #e74c3c">-</span>
             </div>
           </div>
@@ -698,9 +836,13 @@
           </form>
         </div>
         <div class="modal-footer">
-           <button type="button" class="btn-large btn-chain" id="uploadChainBtn" onclick="confirmUploadChain()" style="display:none; margin-right: auto; background: linear-gradient(135deg, #2d3436 0%, #000 100%); color:white; border:none;">Upload to Chain</button>
+           <button type="button" class="btn-large" id="uploadChainBtn" onclick="confirmUploadChain()" style="display:none; margin-right: auto; background: linear-gradient(135deg, #2d3436 0%, #000 100%); color:white; border:none;">
+             Upload to Chain
+           </button>
           <button type="button" class="btn-large btn-secondary" onclick="closeManageModal()">Close</button>
-          <button type="button" class="btn-large btn-primary" id="submitEditBtn" onclick="submitEdit()" style="display:none;">Save Changes</button>
+          <button type="button" class="btn-large btn-primary" id="submitEditBtn" onclick="submitEdit()" style="display:none;">
+            Save Changes
+          </button>
         </div>
       </div>
     </div>

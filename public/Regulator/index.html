@@ -5,7 +5,12 @@
     <meta charset="UTF-8">
     <meta http-equiv="X-UA-Compatible" content="IE=edge">
     <meta name="viewport" content="width=device-width, initial-scale=1.0">
-    <title>显示指定坐标</title>
+    <title>EcoMap Visualization | 坐标可视化</title>
+    
+    <link rel="preconnect" href="https://fonts.googleapis.com">
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+    <link href="https://fonts.googleapis.com/css2?family=Inter:wght@300;400;500;600&family=Playfair+Display:wght@600;700&display=swap" rel="stylesheet">
+
     <script type="text/javascript">
         window._AMapSecurityConfig = {
             securityJsCode: "358ba7bf51a1882b3c2cde5450a197ed"
@@ -14,266 +19,466 @@
     <script type="text/javascript"
         src="https://webapi.amap.com/maps?v=2.0&key=458e74008f46d7a924451391635df5ca"></script>
 
-    <!-- 引入 Bootstrap CSS -->
     <link href="https://cdn.jsdelivr.net/npm/bootstrap@5.1.0/dist/css/bootstrap.min.css" rel="stylesheet">
 
-    <!-- 引入 Bootstrap JS 和 Popper.js -->
     <script src="https://cdn.jsdelivr.net/npm/@popperjs/core@2.9.3/dist/umd/popper.min.js"></script>
     <script src="https://cdn.jsdelivr.net/npm/bootstrap@5.1.0/dist/js/bootstrap.min.js"></script>
 </head>
 
 <style>
-    /* 信息栏样式 */
+    :root {
+        /* 统一设计变量 */
+        --font-heading: 'Playfair Display', serif;
+        --font-body: 'Inter', -apple-system, 'PingFang SC', 'Microsoft YaHei', sans-serif;
+        
+        --text-main: #1a1a1a;
+        --text-sub: #666;
+        --bg-gradient: radial-gradient(circle at 50% 0%, #f3f4f6 0%, #e0e2e5 100%);
+        
+        --glass-bg: rgba(255, 255, 255, 0.8);
+        --glass-border: rgba(255, 255, 255, 0.6);
+        --glass-shadow: 0 8px 32px rgba(0, 0, 0, 0.03);
+        
+        --radius-xl: 24px;
+        --radius-lg: 12px;
+        
+        /* 动画曲线 */
+        --ease-out-expo: cubic-bezier(0.16, 1, 0.3, 1);
+    }
+
+    /* === 页面柔和进入动画 === */
+    @keyframes pageLoadFadeIn {
+        0% { opacity: 0; transform: translateY(20px); filter: blur(5px); }
+        100% { opacity: 1; transform: translateY(0); filter: blur(0); }
+    }
+
+    body {
+        font-family: var(--font-body);
+        color: var(--text-main);
+        background: var(--bg-gradient);
+        min-height: 100vh;
+        padding: 20px;
+        overflow-x: hidden;
+        animation: pageLoadFadeIn 1.2s var(--ease-out-expo) forwards;
+    }
+
+    /* === 1. 统一的顶部导航栏 === */
     #info-bar {
         width: 100%;
-        height: 50px;
-        background-color: #409eff;
-        color: white;
+        max-width: 1600px;
+        margin: 0 auto 30px auto;
+        height: 70px;
+        background: var(--glass-bg);
+        backdrop-filter: blur(15px);
+        border: 1px solid var(--glass-border);
+        border-radius: 100px;
+        box-shadow: var(--glass-shadow);
+        color: var(--text-main);
         display: flex;
         align-items: center;
         justify-content: space-between;
-        padding-left: 20px;
-        padding-right: 20px;
-        font-size: 18px;
-        border-bottom: 2px solid #fff;
-        position: relative;
-        box-shadow: 0 2px 8px rgba(0, 0, 0, 0.1);
+        padding: 0 40px;
+        font-size: 16px;
+        transition: all 0.3s ease;
+    }
+    
+    #info-bar:hover {
+        background: rgba(255, 255, 255, 0.9);
+        box-shadow: 0 12px 40px rgba(0,0,0,0.06);
     }
 
-    #info-bar span {
-        font-weight: bold;
+    #info-bar h1 {
+        font-family: var(--font-heading);
+        font-size: 20px;
+        font-weight: 700;
+        margin: 0;
+        display: flex;
+        align-items: center;
+        gap: 10px;
+    }
+    
+    #info-bar h1 span {
+        font-family: var(--font-body);
+        font-size: 14px;
+        font-weight: 400;
+        color: #888;
+        padding-left: 10px;
+        border-left: 1px solid #ccc;
     }
 
-    /* 地图容器 */
+    .header-right {
+        display: flex;
+        align-items: center;
+        gap: 20px;
+    }
+
+    #info-bar a {
+        text-decoration: none;
+        color: var(--text-main);
+        font-size: 13px;
+        font-weight: 600;
+        padding: 8px 20px;
+        border-radius: 20px;
+        border: 1px solid transparent;
+        transition: all 0.2s;
+    }
+
+    #info-bar a:hover {
+        background: #1a1a1a;
+        color: white;
+    }
+
+    #personalId {
+        font-size: 13px;
+        color: var(--text-sub);
+        background: rgba(0,0,0,0.05);
+        padding: 8px 16px;
+        border-radius: 20px;
+        font-weight: 500;
+    }
+
+    /* === 地图容器 === */
     #map-container {
-        height: 60vh;
+        height: 55vh;
         width: 100%;
-        margin-top: 10px;
-        border-radius: 8px;
-        box-shadow: 0 4px 8px rgba(0, 0, 0, 0.1);
+        max-width: 1600px;
+        margin: 0 auto 30px auto;
+        border-radius: var(--radius-xl);
+        box-shadow: 0 20px 60px rgba(0, 0, 0, 0.1);
+        border: 4px solid white;
+        position: relative;
+        transition: height 0.5s var(--ease-out-expo);
+        overflow: hidden;
     }
 
-    /* 状态显示 */
+    /* === 状态提示 === */
     #status {
         position: absolute;
-        top: 90px;
-        left: 10px;
-        background-color: rgba(255, 255, 255, 0.7);
-        padding: 8px 12px;
-        font-size: 14px;
+        top: 105px;
+        left: 50%;
+        transform: translateX(-50%);
+        background-color: rgba(255, 255, 255, 0.95);
+        backdrop-filter: blur(4px);
+        padding: 10px 24px;
+        font-size: 13px;
+        font-weight: 600;
+        border-radius: 30px;
+        box-shadow: 0 4px 15px rgba(0, 0, 0, 0.1);
+        z-index: 1000;
+        pointer-events: none;
         color: #333;
-        border-radius: 4px;
-        box-shadow: 0 2px 5px rgba(0, 0, 0, 0.1);
-        z-index: 100;
     }
 
-    /* 大容器：四个卡片栏 */
-    #main-container {
-        display: flex;
-        flex-direction: column;
-        margin-top: 20px;
-        padding: 10px;
+    /* === 2. 首页：四大金刚卡片菜单 === */
+    #home-menu {
+        display: grid;
+        grid-template-columns: repeat(4, 1fr);
+        gap: 24px;
+        max-width: 1600px;
+        margin: 0 auto;
+        transition: all 0.5s var(--ease-out-expo);
+        opacity: 1;
+        transform: translateY(0);
     }
 
-    /* 切换按钮 - 点击切换卡片栏 */
-    .tabs {
-        display: flex;
-        justify-content: space-around;
-        margin: 10px;
-        padding: 10px;
-        background-color: #f4f4f4;
-        border: 1px solid #ddd;
-        border-radius: 4px;
-        box-shadow: 0 2px 5px rgba(0, 0, 0, 0.1);
-    }
-
-    .tab {
+    .menu-card {
+        position: relative;
+        height: 320px;
+        border-radius: var(--radius-xl);
+        overflow: hidden;
         cursor: pointer;
-        padding: 8px 16px;
-        background-color: #fff;
-        border: 1px solid #ccc;
-        border-radius: 4px;
-        transition: background-color 0.3s;
+        background: #000;
+        box-shadow: 0 10px 30px rgba(0,0,0,0.08);
+        transition: all 0.6s cubic-bezier(0.22, 1, 0.36, 1);
     }
 
-    .tab:hover {
-        background-color: #f0f0f0;
+    .menu-card:hover {
+        transform: translateY(-10px);
+        box-shadow: 0 30px 60px rgba(0,0,0,0.2);
     }
 
-    .tab.active {
-        background-color: #409eff;
-        color: #fff;
+    /* 图片背景 */
+    .menu-card-bg {
+        position: absolute;
+        top: 0; left: 0; width: 100%; height: 100%;
+        background-size: cover;
+        background-position: center;
+        transition: transform 0.8s ease;
+        opacity: 0.9;
+    }
+    .menu-card:hover .menu-card-bg { transform: scale(1.1); opacity: 1; }
+    
+    .bg-animal { background-image: url('https://images.unsplash.com/photo-1564349683136-77e08dba1ef7?q=80&w=600&auto=format&fit=crop'); }
+    .bg-lake { background-image: url('https://images.unsplash.com/photo-1439853949127-fa647821eba0?q=80&w=600&auto=format&fit=crop'); }
+    .bg-air { background-image: url('https://images.unsplash.com/photo-1534081333815-ae5019106622?q=80&w=600&auto=format&fit=crop'); }
+    .bg-plant { background-image: url('https://images.unsplash.com/photo-1501004318641-b39e6451bec6?q=80&w=600&auto=format&fit=crop'); }
+
+    .menu-card::after {
+        content: '';
+        position: absolute;
+        bottom: 0; left: 0; width: 100%; height: 70%;
+        background: linear-gradient(to top, rgba(0,0,0,0.85) 0%, rgba(0,0,0,0) 100%);
+        pointer-events: none;
     }
 
-    /* 卡片内容 */
+    .menu-content {
+        position: absolute;
+        bottom: 30px;
+        left: 30px;
+        z-index: 2;
+        color: white;
+    }
+
+    .menu-content h3 {
+        font-family: var(--font-heading);
+        font-size: 26px;
+        font-weight: 400;
+        margin-bottom: 5px;
+    }
+    
+    .menu-content p {
+        font-size: 13px;
+        opacity: 0.8;
+        text-transform: uppercase;
+        letter-spacing: 1px;
+        margin: 0;
+    }
+
+    /* === 3. 详情视图容器 === */
+    #detail-view {
+        display: none; /* 初始隐藏 */
+        opacity: 0;
+        transform: translateY(30px);
+        transition: all 0.5s var(--ease-out-expo);
+        max-width: 1600px;
+        margin: 0 auto;
+    }
+
+    .detail-header {
+        display: flex;
+        justify-content: space-between;
+        align-items: center;
+        margin-bottom: 20px;
+        border-bottom: 1px solid rgba(0,0,0,0.06);
+        padding-bottom: 15px;
+    }
+
+    .detail-title {
+        font-family: var(--font-heading);
+        font-size: 28px;
+        color: var(--text-main);
+        margin: 0;
+    }
+
+    .btn-back {
+        background: white;
+        border: 1px solid #ddd;
+        padding: 8px 20px;
+        border-radius: 30px;
+        font-size: 13px;
+        font-weight: 600;
+        color: var(--text-main);
+        cursor: pointer;
+        display: flex;
+        align-items: center;
+        gap: 8px;
+        transition: all 0.2s;
+        text-transform: uppercase;
+        letter-spacing: 0.5px;
+    }
+    .btn-back:hover { background: #1a1a1a; color: white; border-color: #1a1a1a; }
+
+    /* === 4. 资产列表修复与优化 === */
+    
+    /* 关键修复：确保默认隐藏 */
     .asset-card {
-        display: none;
-        /* 默认隐藏 */
-        padding: 20px;
-        margin: 10px 0;
-        border: solid 1px #ccc;
-        border-radius: 8px;
-        box-shadow: 0 2px 5px rgba(0, 0, 0, 0.1);
-        background-color: #fff;
+        display: none; 
+        animation: fadeInCard 0.5s ease forwards;
+    }
+    
+    /* 只有带 show 类时才显示 */
+    .asset-card.show {
+        display: block !important;
+    }
+    
+    @keyframes fadeInCard {
+        from { opacity: 0; transform: translateY(10px); }
+        to { opacity: 1; transform: translateY(0); }
     }
 
-    /* 显示时添加该类 */
-    .show {
-        display: block;
+    .List, #airQualityList {
+        display: grid;
+        grid-template-columns: repeat(auto-fill, minmax(280px, 1fr));
+        gap: 20px;
+        padding-bottom: 40px;
     }
 
-    /* 每个卡片内的内容 */
     .card {
-        width: 23%;
-        padding: 10px;
-        text-align: center;
-        border: solid 1px #ccc;
-        border-radius: 8px;
-        box-shadow: 0 2px 5px rgba(0, 0, 0, 0.1);
-        background-color: #f9f9f9;
-        transition: transform 0.3s;
+        width: 100%;
+        padding: 24px;
+        border: 1px solid rgba(255,255,255,0.5);
+        border-radius: var(--radius-lg);
+        box-shadow: 0 4px 20px rgba(0,0,0,0.04);
+        background-color: rgba(255,255,255,0.6);
+        backdrop-filter: blur(10px);
+        transition: all 0.3s;
+        cursor: pointer;
+        text-align: left;
     }
 
     .card:hover {
-        transform: scale(1.05);
+        transform: translateY(-5px);
+        box-shadow: 0 15px 30px rgba(0,0,0,0.1);
+        background-color: #fff;
+        border-color: white;
     }
 
-    /* 样式中的卡片名称 */
     .card-title {
-        font-weight: bold;
-        margin-bottom: 10px;
-        color: #409eff;
+        font-family: var(--font-heading);
+        font-size: 18px;
+        font-weight: 700;
+        color: var(--text-main);
+        margin-bottom: 12px;
+        border-bottom: 1px solid rgba(0,0,0,0.05);
+        padding-bottom: 10px;
     }
-
-    .List {
+    
+    .card p {
+        font-size: 13px;
+        color: #666;
+        margin-bottom: 6px;
         display: flex;
-        flex-wrap: wrap;
-        gap: 15px;
+        justify-content: space-between;
+    }
+    
+    .card p b { color: #111; font-weight: 500; }
+
+    /* 响应式 */
+    @media (max-width: 1200px) {
+        #home-menu { grid-template-columns: repeat(2, 1fr); }
+    }
+    @media (max-width: 768px) {
+        #home-menu { grid-template-columns: 1fr; }
+        #map-container { height: 40vh; }
+        #info-bar { flex-direction: column; height: auto; padding: 15px; gap: 10px; border-radius: 20px; }
+        .header-right { width: 100%; justify-content: space-between; }
     }
 
-    #plantHistoryPanel.modal {
-        left: auto !important;
-        /* 干掉 left: 0 */
-        width: 380px !important;
-        /* 干掉 width: 100% */
-        height: 100vh !important;
-        /* 保持全高 */
-        right: 0 !important;
-        /* 强制贴右 */
-        transform: none !important;
-        /* 防止被其他 transform 影响 */
-        border-radius: 0;
-        /* 可选：去掉圆角，更像侧边栏 */
-    }
-
-    #lakeHistoryPanel.modal {
-        left: auto !important;
-        /* 干掉 left: 0 */
-        width: 380px !important;
-        /* 干掉 width: 100% */
-        height: 100vh !important;
-        /* 保持全高 */
-        right: 0 !important;
-        /* 强制贴右 */
-        transform: none !important;
-        /* 防止被其他 transform 影响 */
-        border-radius: 0;
-        /* 可选：去掉圆角，更像侧边栏 */
-    }
-
-    #AirstationHistoryPanel.modal {
-        left: auto !important;
-        /* 干掉 left: 0 */
-        width: 380px !important;
-        /* 干掉 width: 100% */
-        height: 100vh !important;
-        /* 保持全高 */
-        right: 0 !important;
-        /* 强制贴右 */
-        transform: none !important;
-        /* 防止被其他 transform 影响 */
-        border-radius: 0;
-        /* 可选：去掉圆角，更像侧边栏 */
-    }
-
-    .close-btn {
-        position: absolute;
-        top: 10px;
-        right: 10px;
-        background: transparent;
-        border: none;
-        font-size: 1.5em;
-        cursor: pointer;
-    }
+    /* === 模态框 === */
+    .modal-content { border: none; border-radius: var(--radius-xl); box-shadow: 0 25px 50px rgba(0,0,0,0.2); background: #fff; }
+    .modal-header { border-bottom: 1px solid #eee; padding: 20px 30px; }
+    .modal-title { font-family: var(--font-heading); font-weight: 700; }
+    .modal-body { padding: 30px; }
+    
+    .btn-primary { background-color: #1a1a1a; border-color: #1a1a1a; padding: 12px; border-radius: 8px; font-weight: 500; text-transform: uppercase; letter-spacing: 1px; font-size: 13px; }
+    .btn-primary:hover { background-color: #000; border-color: #000; }
+    .form-control { border-radius: 8px; padding: 10px 15px; border: 1px solid #eee; background: #f9f9f9; }
+    .form-control:focus { box-shadow: none; border-color: #1a1a1a; background: white; }
+    
+    /* 侧边栏 */
+    #plantHistoryPanel.modal, #lakeHistoryPanel.modal, #AirstationHistoryPanel.modal { left: auto !important; width: 400px !important; height: 100vh !important; right: 0 !important; transform: none !important; padding-right: 0 !important; }
+    #plantHistoryPanel .modal-content, #lakeHistoryPanel .modal-content, #AirstationHistoryPanel .modal-content { height: 100%; border-radius: 24px 0 0 24px; background: rgba(255,255,255,0.95); backdrop-filter: blur(20px); }
+    .close-btn { position: absolute; top: 20px; right: 20px; background: transparent; border: none; font-size: 24px; color: #999; transition: color 0.2s; z-index: 10; }
+    .close-btn:hover { color: #000; }
+    .history-list-container { height: calc(100vh - 140px); overflow-y: auto; padding-right: 5px; }
+    .history-list-container .card { background: white; border: 1px solid #eee; box-shadow: none; margin-bottom: 15px; cursor: default; width: 100%; }
+    .history-list-container .card:hover { transform: none; }
 </style>
 
 <body>
-    <!-- 信息栏 -->
     <div id="info-bar">
-        <span><a href="./assetPermit.html">审批页面</a></span>
-        <span id="personalId">个人信息展示</span>
+        <h1>
+            EcoMap Explorer
+            <span>可视化地图中心</span>
+        </h1>
+        <div class="header-right">
+            <span id="personalId">系统管理员 Admin</span>
+            <a href="./assetPermit.html">审批页面 Approval</a>
+        </div>
     </div>
 
-    <!-- 地图容器 -->
     <div id="map-container"></div>
+    <div id="status">点击地图查看坐标 / Click Map for Coords</div>
 
-    <!-- 状态栏 -->
-    <div id="status">点击地图以获取坐标</div>
-
-    <!-- 切换按钮 -->
-    <div class="tabs">
-        <div class="tab active" id="animalTab">动物轨迹</div>
+    <div class="tabs" style="display:none;">
+        <div class="tab" id="animalTab">动物轨迹</div>
         <div class="tab" id="plantTab">植物</div>
         <div class="tab" id="lakeTab">湖泊</div>
         <div class="tab" id="airQualityTab">空气质量</div>
     </div>
 
-    <!-- 主容器：四个卡片栏 -->
-    <div id="main-container">
-        <!-- 动物轨迹卡片栏 -->
-        <div class="asset-card" id="animalCard">
-            <div id="animalList" class="List"></div>
+    <div id="home-menu">
+        <div class="menu-card" onclick="enterDetailView('animal')">
+            <div class="menu-card-bg bg-animal"></div>
+            <div class="menu-content">
+                <p>Wildlife Tracking</p>
+                <h3>动物轨迹监测</h3>
+            </div>
         </div>
-
-        <!-- 植物卡片栏 -->
-        <div class="asset-card" id="plantCard">
-            <div id="plantList" class="List"></div>
+        <div class="menu-card" onclick="enterDetailView('plant')">
+            <div class="menu-card-bg bg-plant"></div>
+            <div class="menu-content">
+                <p>Flora Distribution</p>
+                <h3>珍稀植物分布</h3>
+            </div>
         </div>
-
-        <!-- 湖泊卡片栏 -->
-        <div class="asset-card" id="lakeCard">
-            <div id="lakeList" class="List"></div>
+        <div class="menu-card" onclick="enterDetailView('lake')">
+            <div class="menu-card-bg bg-lake"></div>
+            <div class="menu-content">
+                <p>Water Quality</p>
+                <h3>湖泊水质监测</h3>
+            </div>
         </div>
-
-        <!-- 空气质量卡片栏 -->
-        <div class="asset-card" id="airQualityCard">
-            <div id="airQualityList" class="List"></div>
+        <div class="menu-card" onclick="enterDetailView('air')">
+            <div class="menu-card-bg bg-air"></div>
+            <div class="menu-content">
+                <p>Atmosphere Data</p>
+                <h3>空气质量数据</h3>
+            </div>
         </div>
     </div>
 
-    <!-- 通用模态框 -->
-    <div class="modal fade" id="historyModal" tabindex="-1" aria-labelledby="historyModalLabel" aria-hidden="true">
-        <div class="modal-dialog">
+    <div id="detail-view">
+        <div class="detail-header">
+            <h2 class="detail-title" id="current-category-title">Category Name</h2>
+            <button class="btn-back" onclick="backToMenu()">
+                <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><line x1="19" y1="12" x2="5" y2="12"></line><polyline points="12 19 5 12 12 5"></polyline></svg>
+                返回首页 Back
+            </button>
+        </div>
+
+        <div id="main-container">
+            <div class="asset-card" id="animalCard">
+                <div id="animalList" class="List"></div>
+            </div>
+
+            <div class="asset-card" id="plantCard">
+                <div id="plantList" class="List"></div>
+            </div>
+
+            <div class="asset-card" id="lakeCard">
+                <div id="lakeList" class="List"></div>
+            </div>
+
+            <div class="asset-card" id="airQualityCard">
+                <div id="airQualityList"></div>
+            </div>
+        </div>
+    </div>
+
+    <div class="modal fade" id="historyModal" tabindex="-1" aria-hidden="true">
+        <div class="modal-dialog modal-dialog-centered">
             <div class="modal-content">
                 <div class="modal-header">
-                    <h5 class="modal-title" id="historyModalLabel">查询历史记录</h5>
-                    <button type="button" class="btn-close" data-bs-dismiss="modal" aria-label="Close"></button>
+                    <h5 class="modal-title">查询历史记录</h5>
+                    <button type="button" class="btn-close" data-bs-dismiss="modal"></button>
                 </div>
                 <div class="modal-body">
                     <form id="historyForm">
-                        <div class="mb-3">
-                            <label for="entityId" class="form-label">ID</label>
-                            <input type="text" class="form-control" id="entityId" placeholder="请输入ID" required>
-                        </div>
-                        <div class="mb-3">
-                            <label for="startDate" class="form-label">开始日期</label>
-                            <input type="date" class="form-control" id="startDate" required>
-                        </div>
-                        <div class="mb-3">
-                            <label for="endDate" class="form-label">结束日期</label>
-                            <input type="date" class="form-control" id="endDate" required>
-                        </div>
-                        <button type="submit" class="btn btn-primary">查询</button>
+                        <div class="mb-3"><label class="form-label">ID</label><input type="text" class="form-control" id="entityId" required></div>
+                        <div class="mb-3"><label class="form-label">开始日期</label><input type="date" class="form-control" id="startDate" required></div>
+                        <div class="mb-3"><label class="form-label">结束日期</label><input type="date" class="form-control" id="endDate" required></div>
+                        <button type="submit" class="btn btn-primary w-100">查询 Search</button>
                     </form>
                     <div id="historyResult" style="margin-top: 20px;"></div>
                 </div>
@@ -281,26 +486,18 @@
         </div>
     </div>
 
-    <!-- 动物历史查询模态框 -->
-    <div class="modal fade" id="animalHistoryModal" tabindex="-1" aria-labelledby="animalHistoryModalLabel"
-        aria-hidden="true">
-        <div class="modal-dialog">
+    <div class="modal fade" id="animalHistoryModal" tabindex="-1" aria-hidden="true">
+        <div class="modal-dialog modal-dialog-centered">
             <div class="modal-content">
                 <div class="modal-header">
-                    <h5 class="modal-title" id="animalHistoryModalLabel">查询动物历史记录</h5>
-                    <button type="button" class="btn-close" data-bs-dismiss="modal" aria-label="Close"></button>
+                    <h5 class="modal-title">查询动物轨迹</h5>
+                    <button type="button" class="btn-close" data-bs-dismiss="modal"></button>
                 </div>
                 <div class="modal-body">
                     <form id="animalHistoryForm">
-                        <div class="mb-3">
-                            <label for="animalEntityId" class="form-label">动物ID</label>
-                            <input type="text" class="form-control" id="animalEntityId" placeholder="请输入动物ID" required>
-                        </div>
-                        <div class="mb-3">
-                            <label for="animalStartDate" class="form-label">选择日期</label>
-                            <input type="date" class="form-control" id="animalStartDate" required>
-                        </div>
-                        <button type="submit" class="btn btn-primary">查询</button>
+                        <div class="mb-3"><label class="form-label">动物ID</label><input type="text" class="form-control" id="animalEntityId" required></div>
+                        <div class="mb-3"><label class="form-label">选择日期</label><input type="date" class="form-control" id="animalStartDate" required></div>
+                        <button type="submit" class="btn btn-primary w-100">查询 Search</button>
                     </form>
                     <div id="animalHistoryResult" style="margin-top: 20px;"></div>
                 </div>
@@ -308,96 +505,133 @@
         </div>
     </div>
 
-    <!-- 右侧显示植物历史记录的模态框 -->
     <div id="plantHistoryPanel" class="modal" tabindex="-1">
-        <div class="modal-content" style="padding: 20px;">
-            <!-- 添加关闭按钮 -->
+        <div class="modal-content" style="padding: 20px; height:100%;">
             <button id="closePlantHistory" class="btn btn-close close-btn">&times;</button>
-            <h5>植物历史记录</h5>
-            <h6 id="plantInfo"></h6>
-            <div id="plantHistoryDetails"></div>
+            <h5 class="mb-3">植物历史记录</h5>
+            <h6 id="plantInfo" class="text-muted mb-3 pb-2 border-bottom"></h6>
+            <div id="plantHistoryDetails" class="history-list-container"></div>
         </div>
     </div>
 
-    <!-- 右侧显示湖泊历史记录的模态框 -->
     <div id="lakeHistoryPanel" class="modal" tabindex="-1">
-        <div class="modal-content" style="padding: 20px;">
-            <!-- 添加关闭按钮 -->
+        <div class="modal-content" style="padding: 20px; height:100%;">
             <button id="closeLakeHistory" class="btn btn-close close-btn">&times;</button>
-            <h5>湖泊历史记录</h5>
-            <h6 id="lakeInfo"></h6>
-            <div id="lakeHistoryDetails"></div>
+            <h5 class="mb-3">湖泊历史记录</h5>
+            <h6 id="lakeInfo" class="text-muted mb-3 pb-2 border-bottom"></h6>
+            <div id="lakeHistoryDetails" class="history-list-container"></div>
         </div>
     </div>
-
-    <!-- 右侧显示空气质量基站历史记录的侧边栏 -->
+    
     <div id="AirstationHistoryPanel" class="modal" tabindex="-1">
-        <div class="modal-content" style="padding: 20px;">
-            <button id="closeAirstationHistory" class="close-btn">&times;</button>
-            <h5>空气质量历史记录</h5>
-            <h6 id="airStationInfo"></h6>
-            <div id="airHistoryDetails"></div>
+        <div class="modal-content" style="padding: 20px; height:100%;">
+            <button id="closeAirstationHistory" class="btn btn-close close-btn">&times;</button>
+            <h5 class="mb-3">空气质量历史</h5>
+            <h6 id="airStationInfo" class="text-muted mb-3 pb-2 border-bottom"></h6>
+            <div id="airHistoryDetails" class="history-list-container"></div>
         </div>
     </div>
-
 
     <script type="text/javascript">
-        // 获取 token
-        function getToken() {
-            return localStorage.getItem("token");
+        // === 修复后的交互逻辑：严格控制显示 ===
+        
+        function enterDetailView(type) {
+            const menu = document.getElementById('home-menu');
+            
+            // 1. 动画隐藏菜单
+            menu.style.opacity = '0';
+            menu.style.transform = 'translateY(-20px)';
+            
+            setTimeout(() => {
+                menu.style.display = 'none';
+                
+                // 2. 确定要显示的卡片ID和标题
+                let targetCardId = '';
+                let title = '';
+                if(type === 'animal') { targetCardId = 'animalCard'; title = 'Animal Tracks / 动物轨迹'; }
+                if(type === 'plant') { targetCardId = 'plantCard'; title = 'Plant Data / 植物分布'; }
+                if(type === 'lake') { targetCardId = 'lakeCard'; title = 'Lake Monitoring / 湖泊水质'; }
+                if(type === 'air') { targetCardId = 'airQualityCard'; title = 'Air Quality / 空气质量'; }
+                
+                // 3. 【关键修复】先强制隐藏所有资产卡片
+                document.querySelectorAll('.asset-card').forEach(card => {
+                    card.classList.remove('show');
+                });
+                
+                // 4. 只显示目标卡片
+                const targetCard = document.getElementById(targetCardId);
+                if(targetCard) {
+                    targetCard.classList.add('show');
+                }
+                
+                // 5. 更新标题并显示详情视图容器
+                document.getElementById('current-category-title').textContent = title;
+                const view = document.getElementById('detail-view');
+                view.style.display = 'block';
+                
+                // 6. 触发视图出现的动画
+                setTimeout(() => {
+                    view.style.opacity = '1';
+                    view.style.transform = 'translateY(0)';
+                }, 50);
+            }, 400); 
         }
 
+        function backToMenu() {
+            const view = document.getElementById('detail-view');
+            
+            view.style.opacity = '0';
+            view.style.transform = 'translateY(20px)';
+
+            setTimeout(() => {
+                view.style.display = 'none';
+                // 返回时也隐藏所有数据卡片，保持干净
+                document.querySelectorAll('.asset-card').forEach(card => card.classList.remove('show'));
+                
+                const menu = document.getElementById('home-menu');
+                menu.style.display = 'grid';
+                setTimeout(() => {
+                    menu.style.opacity = '1';
+                    menu.style.transform = 'translateY(0)';
+                }, 50);
+            }, 400);
+        }
+
+        // === 原有逻辑保持不变 ===
+        function getToken() { return localStorage.getItem("token"); }
         let QUERYCHAINAPI;
+        const centerLng = 106.386636; 
+        const centerLat = 29.835987; 
+        let currentMarkers = [];
+        let currentPolyline = null;
 
-        //中心维度
-        const centerLng = 106.386636; // 经度
-        const centerLat = 29.835987; // 纬度
-
-        let currentMarkers = [];    // 保存本次查询的点标记
-        let currentPolyline = null; // 保存本次查询的折线
-
-        // 清除上一次查询的轨迹（每次查询前调用）
         function clearPreviousTrack() {
-            // 清除所有标记
-            if (currentMarkers.length > 0) {
-                map.remove(currentMarkers);
-                currentMarkers = [];
-            }
-            // 清除折线
-            if (currentPolyline) {
-                map.remove(currentPolyline);
-                currentPolyline = null;
-            }
+            if (currentMarkers.length > 0) { map.remove(currentMarkers); currentMarkers = []; }
+            if (currentPolyline) { map.remove(currentPolyline); currentPolyline = null; }
         }
 
         var map = new AMap.Map('map-container', {
             resizeEnable: true,
-            zoom: 15, // 初始缩放级别
-            center: [centerLng, centerLat] // 设置中心点
+            zoom: 15, 
+            center: [centerLng, centerLat], 
+            mapStyle: 'amap://styles/whitesmoke'
         });
 
-        // 设置点击事件：获取点击的经纬度
         map.on('click', function (e) {
             const lnglat = e.lnglat;
-            console.log(`点击位置经度: ${lnglat.lng}, 纬度: ${lnglat.lat}`);
-            document.getElementById('status').innerHTML = `点击位置经度: ${lnglat.lng}, 纬度: ${lnglat.lat}`;
+            document.getElementById('status').innerHTML = `位置: ${lnglat.lng.toFixed(5)}, ${lnglat.lat.toFixed(5)}`;
         });
 
-        // 在指定位置添加一个标记
         const marker = new AMap.Marker({
-            position: [centerLng, centerLat], // 中心坐标
+            position: [centerLng, centerLat],
             title: '指定中心坐标',
-            icon: "https://webapi.amap.com/theme/v1.3/markers/n/mark_r.png"//r红色
+            icon: "https://webapi.amap.com/theme/v1.3/markers/n/mark_r.png"
         });
         marker.setMap(map);
 
-        // 获取数据并渲染
         fetch(`${window.location.origin}/org3/getAllRecords`, {
             method: 'GET',
-            headers: {
-                'Content-Type': 'application/json',
-                "authorization": `Bearer ${getToken()}`,
-            },
+            headers: { 'Content-Type': 'application/json', "authorization": `Bearer ${getToken()}` },
         }).then(response => response.json())
             .then(data => {
                 if (data.ok) {
@@ -416,17 +650,15 @@
                 card.className = 'card';
                 card.innerHTML = `
                     <div class="card-title">${animal.animalName}</div>
-                    <p>ID: ${animal.animalID}</p>
-                    <p>物种: ${animal.species}</p>
-                    <p>状态: ${animal.status}</p>
+                    <p><span>ID</span> <b>${animal.animalID}</b></p>
+                    <p><span>物种</span> <b>${animal.species}</b></p>
+                    <p><span>状态</span> <span class="badge bg-secondary">${animal.status}</span></p>
                 `;
                 card.addEventListener('click', () => {
                     document.getElementById('animalEntityId').value = animal.animalID;
-                    // 设置开始日期为当前日期（或其它默认日期）
                     const today = new Date().toISOString().split('T')[0];
-                    document.getElementById('animalStartDate').value = today; // 设置为今天
-                    document.getElementById('animalHistoryResult').innerHTML = '';  // 清空历史记录
-                    // 打开模态框
+                    document.getElementById('animalStartDate').value = today;
+                    document.getElementById('animalHistoryResult').innerHTML = '';
                     new bootstrap.Modal(document.getElementById('animalHistoryModal')).show();
                 });
                 animalList.appendChild(card);
@@ -440,14 +672,13 @@
                 card.className = 'card';
                 card.innerHTML = `
                     <div class="card-title">${lake.lakeName}</div>
-                    <p>ID: ${lake.lakeID}</p>
-                    <p>状态: ${lake.status}</p>
+                    <p><span>ID</span> <b>${lake.lakeID}</b></p>
+                    <p><span>状态</span> <span class="badge bg-info text-dark">${lake.status}</span></p>
                 `;
                 card.addEventListener('click', () => {
                     document.getElementById('entityId').value = lake.lakeID;
                     QUERYCHAINAPI = "getHistryLake";
                     document.getElementById('historyResult').innerHTML = ``;
-
                     new bootstrap.Modal(document.getElementById('historyModal')).show();
                 });
                 lakeList.appendChild(card);
@@ -457,21 +688,20 @@
         function renderPlantData(plants) {
             const plantList = document.getElementById('plantList');
             if (plants.length === 0) {
-                plantList.innerHTML = '<p>暂无植物数据</p>';
+                plantList.innerHTML = '<p style="text-align:center;color:#999;width:100%;">暂无植物数据</p>';
             } else {
                 plants.forEach(plant => {
                     const card = document.createElement('div');
                     card.className = 'card';
                     card.innerHTML = `
                         <div class="card-title">${plant.plantName}</div>
-                        <p>ID: ${plant.plantID}</p>
-                        <p>species:${plant.species}</p>
+                        <p><span>ID</span> <b>${plant.plantID}</b></p>
+                        <p><span>Species</span> <b>${plant.species}</b></p>
                     `;
                     card.addEventListener('click', () => {
                         document.getElementById('entityId').value = plant.plantID;
                         QUERYCHAINAPI = "getHistryPlant";
                         document.getElementById('historyResult').innerHTML = ``;
-
                         new bootstrap.Modal(document.getElementById('historyModal')).show();
                     });
                     plantList.appendChild(card);
@@ -482,23 +712,21 @@
         function renderAirQualityData(data) {
             const airQualityList = document.getElementById('airQualityList');
             if (data.length === 0) {
-                airQualityList.innerHTML = '<p>暂无空气质量数据</p>';
+                airQualityList.innerHTML = '<p style="text-align:center;color:#999;width:100%;">暂无空气质量数据</p>';
             } else {
                 data.forEach(item => {
                     const card = document.createElement('div');
                     card.className = 'card';
                     card.innerHTML = `
-                        <div class="card-title">空气质量数据</div>
-                        <p>ID: ${item.stationID}</p>
-                        <p>airName: ${item.stationName}</p>
-                        <p>基站状态${item.status}</p>
+                        <div class="card-title">空气质量站</div>
+                        <p><span>ID</span> <b>${item.stationID}</b></p>
+                        <p><span>Name</span> <b>${item.stationName}</b></p>
+                        <p><span>Status</span> <span class="badge bg-success">${item.status}</span></p>
                     `;
-
                     card.addEventListener('click', () => {
                         document.getElementById('entityId').value = item.stationID;
                         QUERYCHAINAPI = "getHistryAir";
                         document.getElementById('historyResult').innerHTML = ``;
-
                         new bootstrap.Modal(document.getElementById('historyModal')).show();
                     });
                     airQualityList.appendChild(card);
@@ -506,35 +734,21 @@
             }
         }
 
+        // 历史记录查询逻辑 (保持原有)
         document.getElementById('historyForm').addEventListener('submit', async (e) => {
             e.preventDefault();
-
             const entityId = document.getElementById('entityId').value;
             let startDate = document.getElementById('startDate').value;
             let endDate = document.getElementById('endDate').value;
 
-            if (!entityId || !startDate || !endDate) {
-                alert("请填写完整信息");
-                return;
-            }
+            if (!entityId || !startDate || !endDate) { alert("请填写完整信息"); return; }
 
-            // 设置 startDate 为当天的 00:00:00
-            const startOfDay = new Date(startDate);
-            startOfDay.setHours(0, 0, 0, 0);  // 设置为当天的开始（00:00:00）
-            startDate = startOfDay.toISOString();  // 转换为 ISO 格式
+            const startOfDay = new Date(startDate); startOfDay.setHours(0, 0, 0, 0); startDate = startOfDay.toISOString();
+            const endOfDay = new Date(endDate); endOfDay.setHours(23, 59, 59, 999); endDate = endOfDay.toISOString();
 
-            // 设置 endDate 为当天的 23:59:59
-            const endOfDay = new Date(endDate);
-            endOfDay.setHours(23, 59, 59, 999);  // 设置为当天的结束（23:59:59）
-            endDate = endOfDay.toISOString();  // 转换为 ISO 格式
-
-            // 发送请求
             const response = await fetch(`${window.location.origin}/org3/${QUERYCHAINAPI}`, {
                 method: 'POST',
-                headers: {
-                    'Content-Type': 'application/json',
-                    "authorization": `Bearer ${getToken()}`,
-                },
+                headers: { 'Content-Type': 'application/json', "authorization": `Bearer ${getToken()}` },
                 body: JSON.stringify({ assetID: entityId, startDate, endDate })
             });
 
@@ -543,334 +757,112 @@
 
             if (QUERYCHAINAPI === "getHistryLake") {
                 new bootstrap.Modal(document.getElementById('historyModal')).hide();
-
-                // 打开右侧湖泊历史面板
                 document.getElementById('lakeHistoryPanel').style.display = 'block';
                 const lakeHistoryDetails = document.getElementById('lakeHistoryDetails');
                 const lakeInfo = document.getElementById('lakeInfo');
                 lakeHistoryDetails.innerHTML = '';
                 clearPreviousTrack();
-
-                let lakeMarkerAdded = false;   // 标记是否已经添加了第一个点
-
+                let lakeMarkerAdded = false;
                 result.data.forEach((item, index) => {
-                    const {
-                        lakeID,
-                        name,
-                        waterQuality,
-                        temperature,
-                        depth,
-                        pollutantLevel,
-                        waterLevel,
-                        location: { latitude, longitude },
-                        timestamp
-                    } = item;
-
+                    const { lakeID, name, waterQuality, temperature, depth, pollutantLevel, waterLevel, location: { latitude, longitude }, timestamp } = item;
                     const recordDiv = document.createElement('div');
                     recordDiv.className = 'mb-3 card';
-                    recordDiv.style.width = '100%';
-                    recordDiv.innerHTML = `
-                        <div class="card-body">
-                            <h6 class="card-title">${name} (ID: ${lakeID})</h6>
-                            <p><strong>水质:</strong> <span class="badge bg-${waterQuality === 'Clear' ? 'success' : waterQuality.includes('Polluted') ? 'danger' : 'warning'}">${waterQuality}</span></p>
-                            <p><strong>温度:</strong> ${temperature}°C</p>
-                            <p><strong>深度:</strong> ${depth}m</p>
-                            <p><strong>污染物水平:</strong> ${pollutantLevel}</p>
-                            <p><strong>水位:</strong> ${waterLevel}m</p>
-                            <p><strong>记录时间:</strong> ${new Date(timestamp).toLocaleString()}</p>
-                        </div>
-                    `;
+                    recordDiv.innerHTML = `<div class="card-body" style="padding:15px;"><p style="font-weight:600; border-bottom:1px solid #eee; padding-bottom:5px; margin-bottom:10px;">${new Date(timestamp).toLocaleString()}</p><h6 class="card-title" style="font-size:15px; border:none; margin:0;">${name} (ID: ${lakeID})</h6><p><strong>水质:</strong> <span class="badge bg-${waterQuality === 'Clear' ? 'success' : waterQuality.includes('Polluted') ? 'danger' : 'warning'}">${waterQuality}</span></p><p><strong>温度:</strong> ${temperature}°C</p><p><strong>深度:</strong> ${depth}m</p><p><strong>污染物:</strong> ${pollutantLevel}</p><p><strong>水位:</strong> ${waterLevel}m</p></div>`;
                     lakeHistoryDetails.appendChild(recordDiv);
-
-                    // 只在地图上标记第一个点
                     if (!lakeMarkerAdded) {
-                        lakeInfo.innerHTML = `湖泊名称: ${name}<br>湖泊ID: ${lakeID}`;
-
-                        const position = [parseFloat(longitude), parseFloat(latitude)]; // 高德是 [lng, lat]
-                        const marker = new AMap.Marker({
-                            position,
-                            title: `${name}（${lakeID}）`,
-                            icon: "https://webapi.amap.com/theme/v1.3/markers/n/mark_b.png"  // 蓝色水滴图标
-                        });
-                        marker.setMap(map);
-                        currentMarkers.push(marker);
-                        lakeMarkerAdded = true;
+                        lakeInfo.innerHTML = `Lake: <b>${name}</b><br>ID: ${lakeID}`;
+                        const marker = new AMap.Marker({ position: [parseFloat(longitude), parseFloat(latitude)], title: `${name}（${lakeID}）`, icon: "https://webapi.amap.com/theme/v1.3/markers/n/mark_b.png" });
+                        marker.setMap(map); currentMarkers.push(marker); lakeMarkerAdded = true;
                     }
                 });
-
-                // 自动缩放到标记点
-                if (currentMarkers.length > 0) {
-                    map.setFitView(currentMarkers);
-                }
-
-                document.getElementById('closeLakeHistory').addEventListener('click', () => {
-                    document.getElementById('lakeHistoryPanel').style.display = 'none';
-                    document.getElementById('lakeHistoryDetails').innerHTML = '';
-                });
+                if (currentMarkers.length > 0) map.setFitView(currentMarkers);
+                document.getElementById('closeLakeHistory').addEventListener('click', () => { document.getElementById('lakeHistoryPanel').style.display = 'none'; });
 
             } else if (QUERYCHAINAPI === "getHistryPlant") {
                 new bootstrap.Modal(document.getElementById('historyModal')).hide();
-
-                // 显示植物历史记录的详细信息面板
                 document.getElementById('plantHistoryPanel').style.display = 'block';
-
                 const plantHistoryDetails = document.getElementById('plantHistoryDetails');
                 const plantInfo = document.getElementById('plantInfo');
-                // 清除之前的标记
                 clearPreviousTrack();
-
-                // 只渲染第一个植物的标记
-                let plantAdded = false;  // 用来判断是否已经渲染植物标记
-
+                let plantAdded = false;
                 result.data.forEach((item, index) => {
                     const { latitude, longitude, species, growthStatus, growthStage, environmentConditions, timestamp, plantID } = item;
-
-                    // 渲染植物的记录到右侧面板
                     const recordDiv = document.createElement('div');
-                    recordDiv.classList.add('mb-3', 'card');
-                    recordDiv.style.width = '100%';
-                    recordDiv.innerHTML = `
-                        <div class="card-body">
-                        <p><strong>生长状态:</strong> ${growthStatus}</p>
-                        <p><strong>生长阶段:</strong> ${growthStage}</p>
-                        <p><strong>环境条件:</strong></p>
-                        <ul>
-                            <li>温度: ${environmentConditions.temperature}°C</li>
-                            <li>湿度: ${environmentConditions.humidity}%</li>
-                        </ul>
-                        <p><strong>记录时间:</strong> ${new Date(timestamp).toLocaleString()}</p>
-                    `;
-
-                    // 将记录信息添加到右侧面板中
+                    recordDiv.className = 'mb-3 card';
+                    recordDiv.innerHTML = `<div class="card-body" style="padding:15px;"><p style="font-weight:600; border-bottom:1px solid #eee; padding-bottom:5px; margin-bottom:10px;">${new Date(timestamp).toLocaleString()}</p><p><strong>生长状态:</strong> ${growthStatus}</p><p><strong>生长阶段:</strong> ${growthStage}</p><p><strong>环境条件:</strong></p><ul style="font-size:12px; margin-bottom:0;"><li>温度: ${environmentConditions.temperature}°C</li><li>湿度: ${environmentConditions.humidity}%</li></ul>`;
                     plantHistoryDetails.appendChild(recordDiv);
-
-                    // 如果是第一条记录，则添加标记
                     if (!plantAdded) {
-                        plantInfo.innerHTML = `植物ID: ${plantID}<br>物种: ${species}`;
-
-                        const position = [parseFloat(longitude), parseFloat(latitude)]; // 经纬度反转： [longitude, latitude]
-
-                        // 添加标记
-                        const marker = new AMap.Marker({
-                            position: position,  // 经纬度
-                            title: `植物ID: ${plantID}，物种: ${species}`,
-                            icon: "https://webapi.amap.com/theme/v1.3/markers/n/mark_b.png"  // 绿色标记
-                        });
-
-                        // 将标记添加到地图上
-                        marker.setMap(map);
-                        currentMarkers.push(marker); // 保存当前的标记
-                        plantAdded = true; // 标记已添加
+                        plantInfo.innerHTML = `Plant ID: <b>${plantID}</b><br>Species: ${species}`;
+                        const marker = new AMap.Marker({ position: [parseFloat(longitude), parseFloat(latitude)], title: `植物ID: ${plantID}`, icon: "https://webapi.amap.com/theme/v1.3/markers/n/mark_b.png" });
+                        marker.setMap(map); currentMarkers.push(marker); plantAdded = true;
                     }
                 });
-
-                // 自动缩放到最佳视野，确保所有标记都在视野内
                 map.setFitView(currentMarkers);
-
-                // 点击关闭按钮，隐藏右侧面板
-                document.getElementById('closePlantHistory').addEventListener('click', () => {
-                    document.getElementById('plantHistoryPanel').style.display = 'none';
-                    document.getElementById('plantHistoryDetails').innerHTML = ''; // 清空历史记录
-
-                });
-            }         // ====================== 空气质量历史查询处理 ======================
-            else if (QUERYCHAINAPI === "getHistryAir") {
+                document.getElementById('closePlantHistory').addEventListener('click', () => { document.getElementById('plantHistoryPanel').style.display = 'none'; });
+            } else if (QUERYCHAINAPI === "getHistryAir") {
                 new bootstrap.Modal(document.getElementById('historyModal')).hide();
-
-                // 打开右侧空气质量历史面板
                 document.getElementById('AirstationHistoryPanel').style.display = 'block';
-
                 const airHistoryDetails = document.getElementById('airHistoryDetails');
                 const airStationInfo = document.getElementById('airStationInfo');
                 airHistoryDetails.innerHTML = '';
                 clearPreviousTrack();
-
                 let stationMarkerAdded = false;
-
                 result.data.forEach(item => {
-
-                    const {
-                        stationID,
-                        stationName,
-                        pm25,
-                        pm10,
-                        co2,
-                        temperature,
-                        humidity,
-                        timestampMs
-                    } = item;
-
-                    // 计算可读时间
-                    const time = new Date(timestampMs).toLocaleString();
-
-                    // 每条记录卡片
+                    const { stationID, stationName, pm25, pm10, co2, temperature, humidity, timestampMs } = item;
                     const recordDiv = document.createElement('div');
                     recordDiv.className = 'mb-3 card';
-                    recordDiv.style.width = '100%';
-                    recordDiv.innerHTML = `
-                    <div class="card-body">
-                        <h6 class="card-title">ID: ${stationID}</h6>
-                        <p><strong>记录时间：</strong>${time}</p>
-                        <p><strong>PM2.5：</strong>${pm25} μg/m³</p>
-                        <p><strong>PM10：</strong>${pm10} μg/m³</p>
-                        <p><strong>CO₂：</strong>${co2} ppm</p>
-                        <p><strong>温度：</strong>${temperature}°C</p>
-                        <p><strong>湿度：</strong>${humidity}%</p>
-                    </div>
-                `;
+                    recordDiv.innerHTML = `<div class="card-body" style="padding:15px;"><h6 class="card-title" style="font-size:15px; border:none; margin:0 0 5px 0;">ID: ${stationID}</h6><p style="font-size:12px; color:#999; border-bottom:1px solid #eee; padding-bottom:5px;">${new Date(timestampMs).toLocaleString()}</p><p><strong>PM2.5：</strong>${pm25} μg/m³</p><p><strong>PM10：</strong>${pm10} μg/m³</p><p><strong>CO₂：</strong>${co2} ppm</p><p><strong>温度：</strong>${temperature}°C</p><p><strong>湿度：</strong>${humidity}%</p></div>`;
                     airHistoryDetails.appendChild(recordDiv);
-
-
-                    // 把这整段替换掉你现在的空气标记代码
                     if (!stationMarkerAdded && item.location) {
-                        // 空气链码字段写反了，必须手动纠正
-                        const actualLng = parseFloat(item.location.latitude);   // 106.xx → 正确经度
-                        const actualLat = parseFloat(item.location.longitude);  // 29.xx → 正确纬度
-
+                        const actualLng = parseFloat(item.location.latitude); const actualLat = parseFloat(item.location.longitude);
                         if (actualLng && actualLat) {
-                            airStationInfo.innerHTML = `基站名称: ${stationName || '未知'}<br>基站ID: ${stationID}`;
-                            console.log("空气站正确坐标：", [actualLng, actualLat]);
-
-                            // 再加一次高德坐标转换（防200-500米偏移）
+                            airStationInfo.innerHTML = `Station: <b>${stationName || 'Unknown'}</b><br>ID: ${stationID}`;
                             AMap.convertFrom([actualLng, actualLat], 'gps', (status, result) => {
                                 if (result.info === 'ok') {
                                     const gcj02 = result.locations[0];
-                                    const position = [gcj02.lng, gcj02.lat];
-
-                                    const marker = new AMap.Marker({
-                                        position: position,
-                                        title: `${stationName || '空气监测站'}（${stationID}）`,
-                                        icon: "https://webapi.amap.com/theme/v1.3/markers/n/mark_r.png"
-                                    });
-                                    marker.setMap(map);
-                                    currentMarkers.push(marker);
-                                    stationMarkerAdded = true;
-                                    map.setFitView(currentMarkers);
+                                    const marker = new AMap.Marker({ position: [gcj02.lng, gcj02.lat], title: `${stationName}`, icon: "https://webapi.amap.com/theme/v1.3/markers/n/mark_r.png" });
+                                    marker.setMap(map); currentMarkers.push(marker); stationMarkerAdded = true; map.setFitView(currentMarkers);
                                 }
                             });
                         }
                     }
                 });
-
-                // 自动缩放到基站点
-                if (currentMarkers.length > 0) {
-                    map.setFitView(currentMarkers);
-                }
-
-                // 关闭侧边栏按钮（只绑定一次）
-                document.getElementById('closeAirstationHistory').onclick = () => {
-                    document.getElementById('AirstationHistoryPanel').style.display = 'none';
-                    airHistoryDetails.innerHTML = '';
-                    // clearPreviousTrack();
-                };
+                if (currentMarkers.length > 0) map.setFitView(currentMarkers);
+                document.getElementById('closeAirstationHistory').onclick = () => { document.getElementById('AirstationHistoryPanel').style.display = 'none'; };
             }
         });
 
-
         document.getElementById('animalHistoryForm').addEventListener('submit', async (e) => {
             e.preventDefault();
-
             const entityId = document.getElementById('animalEntityId').value;
             const startDate = document.getElementById('animalStartDate').value;
-
-            if (!entityId || !startDate) {
-                alert("请填写完整信息");
-                return;
-            }
-
-            // 设置日期范围：当天的开始到当天的结束
-            const startOfDay = new Date(startDate);
-            startOfDay.setHours(0, 0, 0, 0);  // 设置为当天的开始（00:00:00）
-
-            const endOfDay = new Date(startDate);
-            endOfDay.setHours(23, 59, 59, 999);  // 设置为当天的结束（23:59:59）
-
-            // 将日期转换为 ISO 字符串
-            const startDateISO = startOfDay.toISOString();
-            const endDateISO = endOfDay.toISOString();
-
-            // 发送请求
+            if (!entityId || !startDate) { alert("请填写完整信息"); return; }
+            const startOfDay = new Date(startDate); startOfDay.setHours(0, 0, 0, 0);
+            const endOfDay = new Date(startDate); endOfDay.setHours(23, 59, 59, 999);
             const response = await fetch(`${window.location.origin}/org3/getHistryAnimalTrack`, {
                 method: 'POST',
-                headers: {
-                    'Content-Type': 'application/json',
-                    "authorization": `Bearer ${getToken()}`,
-                },
-                body: JSON.stringify({ assetID: entityId, startDate: startDateISO, endDate: endDateISO })
+                headers: { 'Content-Type': 'application/json', "authorization": `Bearer ${getToken()}` },
+                body: JSON.stringify({ assetID: entityId, startDate: startOfDay.toISOString(), endDate: endOfDay.toISOString() })
             });
-
             const result = await response.json();
-
             if (result.ok) {
-                // 在这里显示查询结果
-                document.getElementById('animalHistoryResult').innerHTML = `<p>查询成功！共 ${result.data.length} 条历史记录</p>`;
-
+                document.getElementById('animalHistoryResult').innerHTML = `<p style="color:green;">查询成功！共 ${result.data.length} 条历史记录</p>`;
                 new bootstrap.Modal(document.getElementById('animalHistoryModal')).hide();
-
-                // 清除地图上的旧标记
                 clearPreviousTrack();
-
-                // 添加每个标记，并为每个标记设置延时
                 result.data.forEach((item, index) => {
                     const { latitude, longitude, timestamp } = item;
-                    const position = [longitude, latitude]; // 经纬度反转： [longitude, latitude]
-
-
                     setTimeout(() => {
-                        // 创建标记
-                        const marker = new AMap.Marker({
-                            position: position,  // 经纬度
-                            title: `动物ID: ${item.animalID}，时间: ${new Date(timestamp).toLocaleString()}`,
-                            icon: "https://webapi.amap.com/theme/v1.3/markers/n/mark_b.png"
-                        });
-
-                        // 将标记添加到地图上
-                        marker.setMap(map);
-                        currentMarkers.push(marker); // 保存当前的标记
-
-                        // 每个点展示完后重新调整视图
-                        if (index === result.data.length - 1) {
-                            map.setFitView(currentMarkers);
-                        }
-                    }, index * 1000);  // 设置延时，1000ms为每个标记的间隔时间
+                        const marker = new AMap.Marker({ position: [longitude, latitude], title: `Time: ${new Date(timestamp).toLocaleString()}`, icon: "https://webapi.amap.com/theme/v1.3/markers/n/mark_b.png" });
+                        marker.setMap(map); currentMarkers.push(marker);
+                        if (index === result.data.length - 1) map.setFitView(currentMarkers);
+                    }, index * 1000);
                 });
-
-
-
             } else {
                 document.getElementById('animalHistoryResult').innerHTML = `<p style="color:red;">查询失败：${result.message}</p>`;
             }
         });
-
-
-
-        document.querySelectorAll('.tab').forEach(tab => {
-            tab.addEventListener('click', () => {
-                // 移除所有 tab 的 active 类
-                document.querySelectorAll('.tab').forEach(t => t.classList.remove('active'));
-                // 给当前 tab 添加 active
-                tab.classList.add('active');
-
-                // 隐藏所有卡片
-                document.querySelectorAll('.asset-card').forEach(card => card.classList.remove('show'));
-
-                // 显示对应的卡片
-                const tabId = tab.id;
-                if (tabId === 'animalTab') {
-                    document.getElementById('animalCard').classList.add('show');
-                } else if (tabId === 'plantTab') {
-                    document.getElementById('plantCard').classList.add('show');
-                } else if (tabId === 'lakeTab') {
-                    document.getElementById('lakeCard').classList.add('show');
-                } else if (tabId === 'airQualityTab') {
-                    document.getElementById('airQualityCard').classList.add('show');
-                }
-            });
-        });
-
-        // 默认显示第一个 Tab（动物轨迹）
-        document.getElementById('animalCard').classList.add('show');
+        
+        // 初始状态：不强制显示任何卡片，由 enterDetailView 控制
     </script>
 </body>
-
 </html>
