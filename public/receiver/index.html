@@ -3,122 +3,139 @@
 <head>
   <meta charset="UTF-8">
   <meta name="viewport" content="width=device-width, initial-scale=1.0">
-  <title>数据接收方 - 生态环境数据平台</title>
+  <title>EcoData Receiver | 数据接收端</title>
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link href="https://fonts.googleapis.com/css2?family=Inter:wght@300;400;500;600&family=Playfair+Display:ital,wght@0,600;0,700;1,600&display=swap" rel="stylesheet">
   <link rel="stylesheet" href="style.css">
 </head>
 <body>
   <div class="container">
-    <!-- 顶部导航栏 -->
-    <header class="header">
+    <header class="header animate-up">
       <div class="header-left">
-        <h1>🌍 生态环境数据平台</h1>
-        <span class="role-badge">数据接收方 (Org2)</span>
-      </div>
+        <h1>
+          EcoData Platform
+          <span>生态环境数据平台</span>
+        </h1>
+        </div>
       <div class="header-right">
-        <span class="user-info">👤 <span id="username">用户</span></span>
-        <button class="btn-logout" onclick="logout()">退出登录</button>
+        <span class="role-badge">Receiver (Org2)</span>
+        
+        <div class="user-info-group">
+          <span class="icon">👤</span>
+          <span id="username">User</span>
+        </div>
+        <button class="btn-logout" onclick="logout()">Log out</button>
       </div>
     </header>
 
-    <!-- 统计卡片 -->
-    <div class="stats-container">
-      <div class="stat-card">
-        <div class="stat-icon">🐾</div>
-        <div class="stat-info">
-          <h3>动物</h3>
-          <p class="stat-number" id="animal-count">0</p>
-          <small>可用资产</small>
+    <div class="dashboard-area animate-up delay-1">
+      <div class="section-header">
+        <div>
+          <div class="section-subtitle">Data Receiver</div>
+          <h2 class="section-title">Dashboard</h2>
         </div>
       </div>
-      <div class="stat-card">
-        <div class="stat-icon">🏞️</div>
-        <div class="stat-info">
-          <h3>湖泊</h3>
-          <p class="stat-number" id="lake-count">0</p>
-          <small>可用资产</small>
+
+      <div class="stats-grid">
+        <div class="stat-card" onclick="switchTab('animal')">
+          <div class="stat-card-bg bg-animal"></div>
+          <div class="stat-info">
+            <span class="sub-label">Animal Assets</span>
+            <h3>Wildlife</h3>
+            <span class="desc">可用动物数据资产</span>
+            <div class="number-badge" id="animal-count">0</div>
+          </div>
         </div>
-      </div>
-      <div class="stat-card">
-        <div class="stat-icon">🌫️</div>
-        <div class="stat-info">
-          <h3>空气站</h3>
-          <p class="stat-number" id="air-count">0</p>
-          <small>可用资产</small>
+        <div class="stat-card" onclick="switchTab('lake')">
+          <div class="stat-card-bg bg-lake"></div>
+          <div class="stat-info">
+            <span class="sub-label">Water Assets</span>
+            <h3>Lakes</h3>
+            <span class="desc">可用湖泊水质资产</span>
+            <div class="number-badge" id="lake-count">0</div>
+          </div>
         </div>
-      </div>
-      <div class="stat-card">
-        <div class="stat-icon">🌱</div>
-        <div class="stat-info">
-          <h3>植物</h3>
-          <p class="stat-number" id="plant-count">0</p>
-          <small>可用资产</small>
+        <div class="stat-card" onclick="switchTab('air')">
+          <div class="stat-card-bg bg-air"></div>
+          <div class="stat-info">
+            <span class="sub-label">Air Assets</span>
+            <h3>Atmosphere</h3>
+            <span class="desc">可用空气监测资产</span>
+            <div class="number-badge" id="air-count">0</div>
+          </div>
+        </div>
+        <div class="stat-card" onclick="switchTab('plant')">
+          <div class="stat-card-bg bg-plant"></div>
+          <div class="stat-info">
+            <span class="sub-label">Plant Assets</span>
+            <h3>Vegetation</h3>
+            <span class="desc">可用植物分布资产</span>
+            <div class="number-badge" id="plant-count">0</div>
+          </div>
         </div>
       </div>
     </div>
 
-    <!-- 数据展示区域 -->
-    <div class="main-content">
-      <!-- 标签切换 -->
-      <div class="tabs">
-        <button class="tab-btn active" onclick="switchTab('animal')">🐾 动物</button>
-        <button class="tab-btn" onclick="switchTab('lake')">🏞️ 湖泊</button>
-        <button class="tab-btn" onclick="switchTab('air')">🌫️ 空气站</button>
-        <button class="tab-btn" onclick="switchTab('plant')">🌱 植物</button>
-        <button class="tab-btn" onclick="switchTab('permissions')" style="margin-left: auto;">📋 我的申请</button>
-        <button class="tab-btn" onclick="switchTab('hash-verify')">🔐 哈希验证</button>
-      </div>
-
-      <!-- 数据表格 -->
-      <div class="table-container">
-        <div id="table-content">
-          <div class="loading">
-            <div class="spinner"></div>
-            <p>正在加载数据...</p>
+    <div class="glass-panel data-wrapper animate-up delay-2">
+      <div class="section-subtitle">Data Management</div>
+      <h2 class="section-title" style="font-size: 28px; margin-bottom: 20px;">Asset Explorer</h2>
+      
+      <div class="main-content">
+        <div class="toolbar">
+          <div class="tabs">
+            <button class="tab-btn active" onclick="switchTab('animal')">🐾 动物 Animal</button>
+            <button class="tab-btn" onclick="switchTab('lake')">🏞️ 湖泊 Lake</button>
+            <button class="tab-btn" onclick="switchTab('air')">🌫️ 空气 Air</button>
+            <button class="tab-btn" onclick="switchTab('plant')">🌱 植物 Plant</button>
+            <div class="divider-vertical"></div>
+            <button class="tab-btn" onclick="switchTab('permissions')">📋 我的申请 Applications</button>
+            <button class="tab-btn" onclick="switchTab('hash-verify')">🔐 哈希验证 Verify</button>
           </div>
         </div>
-      </div>
 
-      <!-- 分页 -->
-      <div class="pagination" id="pagination" style="display: none;">
-        <button onclick="prevPage()" id="prev-btn">上一页</button>
-        <span id="page-info">第 1 页</span>
-        <button onclick="nextPage()" id="next-btn">下一页</button>
+        <div class="table-container">
+          <div id="table-content">
+            <div class="loading">
+              <div class="spinner"></div>
+              <p>正在加载数据...</p>
+            </div>
+          </div>
+        </div>
+
+        <div class="pagination" id="pagination" style="display: none;">
+          <button onclick="prevPage()" id="prev-btn" class="btn-page">Previous</button>
+          <span id="page-info">第 1 页</span>
+          <button onclick="nextPage()" id="next-btn" class="btn-page">Next</button>
+        </div>
       </div>
     </div>
   </div>
 
-  <!-- 资产详情模态窗口 -->
   <div id="detailModal" class="modal">
-    <div class="modal-content" style="max-width: 700px;">
+    <div class="modal-content">
       <div class="modal-header">
-        <h2>📊 资产详情</h2>
-        <button class="modal-close" onclick="closeDetailModal()">&times;</button>
+        <h2>📊 资产详情 Details</h2>
+        <button class="close-btn" onclick="closeDetailModal()">&times;</button>
       </div>
       <div class="modal-body">
         <div class="detail-section">
-          <h3>基本信息</h3>
-          <div class="info-grid" id="detail-basic-info">
-            <!-- 动态加载 -->
-          </div>
+          <h3 class="section-label">Basic Information</h3>
+          <div class="info-box" id="detail-basic-info"></div>
         </div>
         <div class="detail-section">
-          <h3>权限状态</h3>
-          <div id="permission-status-section">
-            <!-- 动态加载 -->
-          </div>
+          <h3 class="section-label">Permission Status</h3>
+          <div id="permission-status-section" class="status-box"></div>
         </div>
         <div class="detail-section" id="chain-data-section" style="display: none;">
-          <h3>链上数据</h3>
+          <h3 class="section-label">Blockchain Data</h3>
           <div id="chain-data-content">
-            <div class="loading">
-              <div class="spinner"></div>
-              <p>正在从区块链加载数据...</p>
-            </div>
+            <div class="loading"><div class="spinner"></div><p>正在从区块链加载数据...</p></div>
           </div>
         </div>
       </div>
       <div class="modal-footer">
-        <button class="btn-secondary" onclick="closeDetailModal()">关闭</button>
+        <button class="btn-secondary" onclick="closeDetailModal()">关闭 Close</button>
       </div>
     </div>
   </div>
